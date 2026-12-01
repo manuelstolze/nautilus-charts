@@ -30,7 +30,7 @@ flowchart LR
 
 Solid lines are required dependencies; dashed lines are optional.
 
-Workflow modules use Charts. Today this is the Bridge, and Sonar is planned to use it too. The Bridge works without Charts and then asks for the target repository's local path. Charts depends on no other module and knows nothing about them.
+Workflow modules use Charts. Today these are the Bridge and the Lookout, and Sonar is planned to use it too. The Bridge works without Charts and then asks for the target repository's local path. The Lookout reads its repositories, local paths, and default branches from Charts; it needs Charts and stops without it. Charts depends on no other module and knows nothing about them.
 
 ## Entries
 
