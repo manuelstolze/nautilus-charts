@@ -21,12 +21,16 @@ Charts lists the Git repositories you work with, the systems they form, the exte
 ```mermaid
 flowchart LR
     Bridge[nautilus-bridge]
+    Lookout[nautilus-lookout]
     Charts[(nautilus-charts)]
 
     Bridge -.->|repositories and paths| Charts
+    Lookout -->|repositories, paths, default branches| Charts
 ```
 
-Workflow modules use Charts. Today this is the Bridge, and Sonar is planned to use it too. The Bridge works without Charts and then asks for the target repository's local path. Charts depends on no other module and knows nothing about them.
+Solid lines are required dependencies; dashed lines are optional.
+
+Workflow modules use Charts. Today these are the Bridge and the Lookout, and Sonar is planned to use it too. The Bridge works without Charts and then asks for the target repository's local path. The Lookout reads its repositories, local paths, and default branches from Charts; it needs Charts and stops without it. Charts depends on no other module and knows nothing about them.
 
 ## Entries
 
