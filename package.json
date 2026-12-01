@@ -1,6 +1,6 @@
 {
   "name": "nautilus-charts",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "private": true,
   "bin": {
     "charts": "bin/charts.js"
