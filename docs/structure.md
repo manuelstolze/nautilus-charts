@@ -33,7 +33,7 @@ One file per entry keeps lookups small. An agent reads only the entries it needs
 
 Charts uses lean hexagonal architecture ([ADR 0001](adr/0001-hexagonal-architecture.md)). [Rule VI of the constitution](../CONSTITUTION.md#vi-the-core-does-no-io) sets the dependency rule, and `tests/architecture.test.ts` enforces it.
 
-- **Core.** `src/domain/` holds catalog rules: entry types, IDs, statuses, fields, validation, and dependencies. `src/commands/` holds use cases for `find`, `show`, `deps`, `rdeps`, `check`, `add`, `set`, and catalog listing. Each use case returns data or a typed error from `src/domain/errors.ts`.
+- **Core.** `src/domain/` holds catalog rules: entry types, IDs, statuses, fields, validation, and dependencies. `src/commands/` holds use cases for `find`, `show`, `deps`, `rdeps`, `check`, `add`, `set`, and `catalog list`. Each use case returns data or a typed error from `src/domain/errors.ts`. The catalog commands `catalog create`, `catalog clone`, and `catalog sync` change only the registry and catalog Git repositories, so `scripts/charts.ts` runs them through the registry and catalog Git ports without a core use case.
 - **Ports.** `src/commands/ports.ts` defines the catalog store, the machine-local catalog registry, catalog Git operations, and a local-only Git inspector for code-repository paths.
 - **Adapters.** `src/adapters/` implements the ports with TOML files and Git. Catalog Git operations use only registered Charts catalog roots. The local Git inspector reads code-repository data and never contacts its remotes. The CLI command table drives parsing, help, and `describe`.
 - **Composition root.** `scripts/charts.ts` parses the arguments, builds the adapters, runs the use case, and prints its result. It reads the version from `package.json`.
@@ -146,9 +146,10 @@ service = "A deployable service."
 
 ### Local paths
 
-Each named catalog has a machine-local path map for repository IDs and local code-repository folders. Paths starting with `~/` are relative to the user's home directory. Git ignores the map. It may be missing on a new machine. The named-catalog registry separately maps catalog names to local catalog folders and is also machine-local.
+Each named catalog has a machine-local path map, `<catalog>/local/paths.toml`, for repository IDs and local code-repository folders. Paths starting with `~/` are relative to the user's home directory. Git ignores the map. It may be missing on a new machine. The named-catalog registry separately maps catalog names to local catalog folders and is also machine-local.
 
 ```toml
+# <catalog>/local/paths.toml
 nautilus-bridge = "~/code/nautilus/nautilus-bridge"
 shop-common-lib = "~/code/shop/shop-common-lib"
 ```
@@ -263,7 +264,7 @@ Use `--local-path` only for a Repository. Charts applies the same safe mapping r
 
 A repository key may be added when missing. Do not change a key that another module uses. Changing an existing key requires `--replace-key`; first check that the key is not in use, then ask the catalog owner before using the option. Charts does not check other modules for key use.
 
-Use hand edits only to rename an ID or remove an entry. When renaming an ID, rename the file and update every reference, including `system`, `depends-on`, and the matching key in the machine-local path map. When removing an entry, check its dependents first and change only the approved entry and references. Removing an entry never deletes the repository or its files.
+Use hand edits only to rename an ID or remove an entry. When renaming an ID, rename the file and update every reference, including `system`, `depends-on`, and the matching key in the machine-local path map. When removing an entry, check its dependents first and change only the approved entry and references. Removing an entry never deletes the repository or its files. Commit the edit in the catalog repository, then run `charts catalog sync <name>`. Charts refuses the next `add` or `set` while entry files have uncommitted changes.
 
 ## Catalog data
 
