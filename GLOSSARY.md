@@ -13,11 +13,11 @@ A Git repository registered in Charts. It belongs to at most one System and one 
 _Avoid_: Repo, project, codebase
 
 **Named catalog**:
-A named set of System, Repository, and External entries, such as `work` or `personal`. A Repository belongs to one Named catalog, and entry IDs are unique across all Named catalogs.
+A named set of System, Repository, and External entries, such as `work` or `private`. A Repository belongs to one Named catalog, and entry IDs are unique across all Named catalogs.
 _Avoid_: Volume, shelf, profile
 
 **Independent repository**:
-A Repository that belongs to no System because it is not part of any product or platform, for example a personal tool.
+A Repository that belongs to no System because it is not part of any product or platform, for example a small tool for your own use.
 _Avoid_: Personal system, standalone, misc
 
 **Repository key**:
@@ -32,6 +32,14 @@ _Avoid_: Scope key, project key, ticket prefix
 A specific service outside the catalog that a Repository uses, for example Amazon S3. It names the service, not only its provider.
 _Avoid_: Third party, integration, provider
 
+**Tag**:
+A label on a Repository, such as `utility` or `service`. Each Named catalog defines its allowed Tags in its own tracked `tags.toml`, and a Repository may use only those.
+_Avoid_: Label, category, topic
+
+**Status**:
+The lifecycle state of an entry: `planned`, `active` (the default), `deprecated`, or `archived`. An archived entry stays in the catalog so it remains findable.
+_Avoid_: State, phase, lifecycle
+
 ## Relationships
 
 **Dependency**:
@@ -44,7 +52,7 @@ A connection between two Systems that follows from the Dependencies of their Rep
 ## Nautilus
 
 **Module**:
-A part of Nautilus with its own repository, for example the Bridge, Charts, the Library, or the Logbook. Each Module is a Repository in the Nautilus System.
+A part of Nautilus with its own repository: the Bridge, Charts, the Library, the Logbook, the Lookout, and Sonar (planned). Each Module is a Repository in the Nautilus System.
 _Avoid_: Component, service
 
 ## People
@@ -61,6 +69,10 @@ _Avoid_: Owner (unqualified), maintainer
 The team or person responsible for a Repository, recorded in its `owner` field.
 _Avoid_: Owner (unqualified), maintainer
 
+**Module owner**:
+The person who approves changes to a Nautilus Module's rules. See the [Bridge glossary](https://github.com/manuelstolze/nautilus-bridge/blob/main/GLOSSARY.md#module-owner).
+_Avoid_: Repository owner (for this meaning), owner (unqualified)
+
 ## Machine
 
 **Local path**:
@@ -70,3 +82,11 @@ _Avoid_: Checkout, working copy, clone, main local copy
 **Folio**:
 The `folio/` folder in the Charts root that holds the local repositories of Named catalogs, one child folder per catalog, for example `folio/work/`. A Folio is not itself a Named catalog, and the Charts source repository ignores it.
 _Avoid_: Catalog folder, catalogs directory, workspace
+
+**Path map**:
+The machine-local file `<catalog>/local/paths.toml` of one Named catalog that maps Repository IDs to their Local paths. Git ignores it, and it is never synced.
+_Avoid_: Paths file, local config
+
+**Catalog registry**:
+The machine-local list of registered Named catalogs, with each catalog's name, Local path, and remote. Read it with `charts catalog list`; it is never synced.
+_Avoid_: Catalog config, catalogs file
