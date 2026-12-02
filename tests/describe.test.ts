@@ -157,8 +157,8 @@ describe("command table", () => {
 describe("version", () => {
   const manifest = JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf8")) as { version: string };
 
-  test("package.json sets Charts at version 3.0.1", () => {
-    assert.equal(manifest.version, "3.0.1");
+  test("package.json sets Charts at version 3.0.2", () => {
+    assert.equal(manifest.version, "3.0.2");
   });
 
   test("--version prints the module and the version from package.json, as text or JSON", () => {
