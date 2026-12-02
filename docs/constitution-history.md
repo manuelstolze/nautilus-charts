@@ -5,6 +5,16 @@ This file holds the earlier Sync Impact Reports of [CONSTITUTION.md](../CONSTITU
 Each open follow-up ends with `(open)`, or with `(closed: <change or document>)` naming what closed it. A report with no follow-up has no marker. A later change that resolves an open follow-up marks it closed.
 
 ```text
+2.0.0 (2026-11-26)
+- Version: 1.2.1 → 2.0.0
+- Changed rules: I allows named catalog data in separate Git repositories and
+  sync to owner-configured remotes; III allows remote Git only for named
+  catalogs, not listed code repositories; IV adds catalog management and sync.
+- Affected guidance: README.md, CONTRIBUTING.md, docs/structure.md,
+  GLOSSARY.md, .agents/skills/charts/SKILL.md, docs/adr/README.md, and
+  docs/adr/0002-named-catalogs.md.
+- Open follow-up: implement named catalogs and remote sync in Charts. (closed: ADR 0002 / NCH-0017)
+
 1.2.1 (2026-11-13)
 - Version: 1.2.0 → 1.2.1
 - Changed rules: rule VI reworded; terminal output is rendered by the CLI
@@ -27,7 +37,9 @@ Each open follow-up ends with `(open)`, or with `(closed: <change or document>)`
 - Changed rules: new rule V. Other modules reach Charts's data only through its
   commands, with no store paths in its output (nautilus-bridge ADR 0006).
 - Affected guidance: none.
-- Open follow-up: check the JSON output for paths into the store and remove them. (open)
+- Open follow-up: check the JSON output for paths into the store and remove them.
+  (closed: README.md "Use" and docs/structure.md "Adding entries" state that
+  the output carries no Charts store path)
 
 1.0.0 (2026-11-12)
 - Version: unversioned → 1.0.0
