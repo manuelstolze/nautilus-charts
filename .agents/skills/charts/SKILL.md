@@ -11,7 +11,7 @@ Charts stores Systems, Repositories, and Externals as TOML files. Use this skill
 
 Run `charts --version` or `charts describe --json` from any folder. If `charts` is not found, stop and ask the catalog owner to link the command as the [README](../../../README.md#setup) shows. `charts describe --json` lists each command, option, output field, and error code. With `--json`, a failure prints `{"error": {"code", "message", "details"}}`; act on the code, not the message.
 
-Use a catalog name supplied by the catalog owner. The recommended `--path` for a catalog repository is `./folio/<name>` in the [Folio](../../../GLOSSARY.md#machine), such as `./folio/work/` and `./folio/private/`; use another folder when the owner names one. Each child directory is a separate catalog Git repository. The Folio is not a catalog, and the Charts source repository ignores it. For a first catalog or a further machine, follow [docs/getting-started.md](../../../docs/getting-started.md). Run `charts catalog list` to see registered catalogs. If no catalog is registered, commands that read or change catalog data return a usage error that names `charts catalog create` and `charts catalog clone`. Pass `--catalog <name>` for `find` searches and for `add`, `set`, `deps`, `rdeps`, and `check`. `show` and exact-ID lookups can omit it when catalogs are registered. The catalog registry is machine-local. It lives at `${XDG_CONFIG_HOME}/nautilus-charts/catalogs.json`, or at `~/.config/nautilus-charts/catalogs.json` when `XDG_CONFIG_HOME` is not set. Do not guess a catalog name or local folder.
+Use a catalog name supplied by the catalog owner. The recommended `--path` for a catalog repository is `./folio/<name>` in the [Folio](../../../GLOSSARY.md#machine), such as `./folio/work/` and `./folio/private/`; use another folder when the owner names one. Each child directory is a separate catalog Git repository. The Folio is not a catalog, and the Charts source repository ignores it. For a first catalog or a further machine, follow [docs/getting-started.md](../../../docs/getting-started.md). Run `charts catalog list` to see registered catalogs. If no catalog is registered, commands that read or change catalog data return a usage error that names `charts catalog create` and `charts catalog clone`. Pass `--catalog <name>` for `find` searches and for `add`, `set`, `deps`, `rdeps`, and `check`. `show` and exact-ID lookups can omit it when catalogs are registered. The catalog registry is machine-local. Use `charts catalog list` to see registered catalogs; never read the registry or entry files. Do not guess a catalog name or local folder.
 
 ## List catalogs
 
@@ -54,6 +54,13 @@ charts find <id>
 
 These exact-ID lookups search all registered catalogs. For a Repository, they return its checked local code-repository path when that path is valid. For other searches, pass `--catalog`.
 
+### Search all catalogs
+
+A text search covers one catalog. To search all of them:
+
+1. Run `charts catalog list --json` to get the registered catalog names.
+2. Run `charts find <text> --catalog <name> --json` once per catalog, and merge the results.
+
 Use a local code-repository path only when `local_path_status` is `ok`. A path from the machine-local path map belongs to this machine. Do not invent a path when it is missing.
 
 ## Add an entry
@@ -86,6 +93,7 @@ Charts uses fast-forward sync. This means it updates local history only when it 
 3. Remove only the approved TOML entry and its matching local path mapping, if any. Update links only as the owner directs.
 4. Never delete a code repository, worktree, or repository file when removing an entry.
 5. Run `charts check --catalog <name>` and fix all errors.
+6. Commit the hand edit in the catalog repository, then run `charts catalog sync <name>`. Charts refuses the next `add` or `set` while entry files have uncommitted changes.
 
 Success from `add` and `set` names the entry by type and ID and reports validation. It does not expose a Charts catalog path. Findings name entries or catalog parts, for example:
 

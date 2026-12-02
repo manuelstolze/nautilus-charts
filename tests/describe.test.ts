@@ -70,6 +70,28 @@ describe("describe", () => {
     assert.match(result.stdout, /\nError codes:\n {2}usage \(exit 1\): /);
   });
 
+  test("marks --catalog as required where the runtime needs it, and optional for find and show", () => {
+    const { commands } = JSON.parse(run(["describe", "--json"]).stdout) as {
+      commands: Array<{ name: string; usage: string; options: { required: string[] } }>;
+    };
+    const byName = (name: string) => {
+      const command = commands.find((item) => item.name === name);
+      assert.ok(command, name);
+      return command;
+    };
+    for (const name of ["deps", "rdeps", "check", "add", "set"]) {
+      const command = byName(name);
+      assert.match(command.usage, /(^|\s)--catalog <name>/, name);
+      assert.doesNotMatch(command.usage, /\[--catalog/, name);
+      assert.ok(command.options.required.includes("catalog"), name);
+    }
+    for (const name of ["find", "show"]) {
+      const command = byName(name);
+      assert.match(command.usage, /\[--catalog <name>\]/, name);
+      assert.ok(!command.options.required.includes("catalog"), name);
+    }
+  });
+
   test("refuses arguments", () => {
     const result = run(["describe", "extra", "--json"]);
     assert.equal(result.status, 1);
@@ -135,8 +157,8 @@ describe("command table", () => {
 describe("version", () => {
   const manifest = JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf8")) as { version: string };
 
-  test("package.json sets Charts at version 3.0.1", () => {
-    assert.equal(manifest.version, "3.0.1");
+  test("package.json sets Charts at version 3.0.2", () => {
+    assert.equal(manifest.version, "3.0.2");
   });
 
   test("--version prints the module and the version from package.json, as text or JSON", () => {

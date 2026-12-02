@@ -1,20 +1,18 @@
 <!--
 Sync Impact Report
 
-2.0.0 (2026-11-26)
-- Version: 1.2.1 → 2.0.0
-- Changed rules: I allows named catalog data in separate Git repositories and
-  sync to owner-configured remotes; III allows remote Git only for named
-  catalogs, not listed code repositories; IV adds catalog management and sync.
-- Affected guidance: README.md, CONTRIBUTING.md, docs/structure.md,
-  GLOSSARY.md, .agents/skills/charts/SKILL.md, docs/adr/README.md, and
-  docs/adr/0002-named-catalogs.md.
-- Open follow-up: implement named catalogs and remote sync in Charts. (open)
+2.0.1 (2026-12-02)
+- Version: 2.0.0 → 2.0.1
+- Changed rules: I no longer describes entries in the Charts source
+  repository, which stores none since ADR 0002; Governance names the module
+  owner as the approver. Both are clarifications with no change in meaning.
+- Affected guidance: GLOSSARY.md.
+- Open follow-up: none.
 -->
 
 # nautilus-charts Constitution
 
-Version 2.0.0
+Version 2.0.1
 
 These are the mandatory rules for Charts. They bind every change to this repository and every agent that runs its skills. Other guidance in this repository links to these rules instead of repeating them. Conventions, such as branch names, commit messages, and checks, are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -22,7 +20,7 @@ These are the mandatory rules for Charts. They bind every change to this reposit
 
 ### I. Catalog data stays owner-controlled
 
-Entries in `systems/`, `repositories/`, and `externals/` in the Charts source repository remain each user's own. Git ignores them because they can name private systems, internal hosts, and remotes. Named catalogs store their entries in separate Git repositories. Charts may sync a named catalog only to remotes configured by its owner. The mapping from catalog names to local folders, and paths to code repositories, stay on each machine and are not synced. Remote links never contain credentials.
+Named catalogs store their entries in separate Git repositories, because entries can name private systems, internal hosts, and remotes. Charts may sync a named catalog only to remotes configured by its owner. The mapping from catalog names to local folders, and paths to code repositories, stay on each machine and are not synced. Remote links never contain credentials.
 
 Examples in documentation, templates, and tests use neutral names such as `shop` or `example.com`, never a real company, internal host, or private repository.
 
@@ -66,4 +64,4 @@ Charts uses lean hexagonal architecture (ADR 0001). The core, in `src/domain/` a
 
 - This file is the only source of Charts's mandatory rules. Other documents and skills link to a rule instead of copying it.
 - A rule that comes from an architecture decision names its ADR. The ADR keeps the reasons and the rejected options.
-- Change these rules only through the `update-constitution` skill and with the repository owner's explicit approval. That skill sets the version and adds a Sync Impact Report at the top of this file.
+- Change these rules only through the `update-constitution` skill and with the module owner's explicit approval. That skill sets the version and adds a Sync Impact Report at the top of this file.

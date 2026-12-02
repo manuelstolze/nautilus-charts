@@ -125,6 +125,7 @@ Find prints one line per entry. An exact-ID Bridge lookup also returns a Reposit
 | --- | --- |
 | Node 26 or later | The `charts` command stops with the error code `unsupported-runtime`. The TOML files stay readable. |
 | The machine-local path map | `show` reports no local path. Everything else works. |
+| Git | Catalog writes (`add`, `set`), `catalog create`, and `catalog clone` fail with the error code `external`. `catalog sync` and due reads only warn and keep local data, and `check` reports errors. `find` and `show` still read the local entries. |
 
 ## Setup
 
@@ -149,9 +150,10 @@ ln -s ../../.agents/skills/<path> .claude/skills/<name>
 
 On Windows, enable Developer Mode and run `git config --global core.symlinks true` before cloning. Otherwise, Git checks out symlinks as text files.
 
-On a new machine, add checked-out repositories to the selected catalog's machine-local path map:
+On a new machine, add checked-out repositories to the selected catalog's machine-local path map, `<catalog>/local/paths.toml`:
 
 ```toml
+# <catalog>/local/paths.toml
 nautilus-bridge = "~/code/nautilus/nautilus-bridge"
 ```
 

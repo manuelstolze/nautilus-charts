@@ -381,10 +381,10 @@ export const COMMANDS: CommandSpec[] = [
   },
   {
     name: "deps",
-    usage: "<id> [--catalog <name>]",
+    usage: "<id> --catalog <name>",
     summary: "Lists what a repository or system depends on; a system's are derived from its repositories.",
     arguments: positionalSchema([ID_SCHEMA]),
-    options: optionsSchema({ catalog: text("the registered catalog name") }),
+    options: optionsSchema({ catalog: text("the registered catalog name") }, ["catalog"]),
     output: {
       type: "object",
       fields: {
@@ -399,10 +399,10 @@ export const COMMANDS: CommandSpec[] = [
   },
   {
     name: "rdeps",
-    usage: "<id> [--catalog <name>]",
+    usage: "<id> --catalog <name>",
     summary: "Lists what depends on an entry.",
     arguments: positionalSchema([ID_SCHEMA]),
-    options: optionsSchema({ catalog: text("the registered catalog name") }),
+    options: optionsSchema({ catalog: text("the registered catalog name") }, ["catalog"]),
     output: {
       type: "object",
       fields: { id: "the entry ID", type: "the entry type", dependents: "each dependent with id, type, and via, from, or via_repositories where known" },
@@ -412,34 +412,37 @@ export const COMMANDS: CommandSpec[] = [
   },
   {
     name: "check",
-    usage: "[--catalog <name>]",
+    usage: "--catalog <name>",
     summary: "Validates the selected catalog; with errors it prints its report and exits with 3.",
     arguments: positionalSchema([]),
-    options: optionsSchema({ catalog: text("the registered catalog name") }),
+    options: optionsSchema({ catalog: text("the registered catalog name") }, ["catalog"]),
     output: { type: "object", fields: { ok: "whether the catalog is valid", errors: "the errors", warnings: "the warnings" } },
     errors: ["usage", "external"],
     parse: (args) => parseQuery("check", args),
   },
   {
     name: "add",
-    usage: "<system|repository|external> <id> --data '<JSON>' [--catalog <name>] [--local-path <path>] [--new-tag <name>=<description>]...",
+    usage: "<system|repository|external> <id> --data '<JSON>' --catalog <name> [--local-path <path>] [--new-tag <name>=<description>]...",
     summary: "Adds an entry from its template and validates the whole catalog; nothing is kept when that fails.",
     arguments: positionalSchema([KIND_SCHEMA, ID_SCHEMA]),
-    options: optionsSchema(ENTRY_OPTIONS, ["data"]),
+    options: optionsSchema(ENTRY_OPTIONS, ["catalog", "data"]),
     output: { type: "object", fields: { ...CHANGE_FIELDS, new_tags: "the added tags, only when there are any" } },
     errors: ["usage", "invalid-entry", "refused", "external"],
     parse: parseAdd,
   },
   {
     name: "set",
-    usage: "<id> [--catalog <name>] [--data '<JSON>'] [--local-path <path>] [--new-tag <name>=<description>]... [--replace-key]",
+    usage: "<id> --catalog <name> [--data '<JSON>'] [--local-path <path>] [--new-tag <name>=<description>]... [--replace-key]",
     summary: "Updates the given fields of an entry and validates the whole catalog; nothing is kept when that fails.",
     arguments: positionalSchema([ID_SCHEMA]),
     options: {
-      ...optionsSchema({
-        ...ENTRY_OPTIONS,
-        "replace-key": { type: "boolean", description: "allow changing an existing repository key; needs key in --data" },
-      }),
+      ...optionsSchema(
+        {
+          ...ENTRY_OPTIONS,
+          "replace-key": { type: "boolean", description: "allow changing an existing repository key; needs key in --data" },
+        },
+        ["catalog"],
+      ),
       anyOf: [{ required: ["data"] }, { required: ["local-path"] }],
     },
     output: {
