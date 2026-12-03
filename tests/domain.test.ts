@@ -127,7 +127,7 @@ describe("validation", () => {
       entry("repository", "number", { description: "Number.", key: 12 }),
       entry("system", "with-key", { description: "System key.", key: "SYS" }),
     ]), NO_FACTS);
-    const form = "key must be 2–5 characters: an uppercase letter, then uppercase letters or digits";
+    const form = "key must be 3–5 characters: an uppercase letter, then uppercase letters or digits";
     assert.deepEqual(errors, [
       'repository Bad_ID: ID "Bad_ID" is not lowercase kebab-case',
       'repository second: duplicate key "NBR"; also used by repository first',
@@ -135,6 +135,17 @@ describe("validation", () => {
       `repository number: ${form}`,
       "system with-key: unknown field(s): key",
     ]);
+  });
+
+  test("accepts repository keys of 3 to 5 characters and rejects others", () => {
+    const accepted = ["NBR", "N2X", "NBRI", "NBRID"];
+    const rejected = ["NB", "NBRIDG"];
+    const { errors } = validateCatalog(snapshot([
+      ...accepted.map((key) => entry("repository", `key-${key.toLowerCase()}`, { description: "Key.", key })),
+      ...rejected.map((key) => entry("repository", `key-${key.toLowerCase()}`, { description: "Key.", key })),
+    ]), NO_FACTS);
+    const form = "key must be 3–5 characters: an uppercase letter, then uppercase letters or digits";
+    assert.deepEqual(errors, rejected.map((key) => `repository key-${key.toLowerCase()}: ${form}`));
   });
 
   test("checks unknown and missing fields, statuses, and tags", () => {

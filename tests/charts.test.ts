@@ -533,7 +533,7 @@ describe("catalog validation", () => {
   });
 
   test("checks repository key form, type, uniqueness, and entry type", () => {
-    const form = "key must be 2–5 characters: an uppercase letter, then uppercase letters or digits";
+    const form = "key must be 3–5 characters: an uppercase letter, then uppercase letters or digits";
     write("repositories/lower-key.toml", 'description = "Lowercase key."\nkey = "nb"\n');
     write("repositories/short-key.toml", 'description = "Short key."\nkey = "N"\n');
     write("repositories/long-key.toml", 'description = "Long key."\nkey = "NBRIDGE"\n');

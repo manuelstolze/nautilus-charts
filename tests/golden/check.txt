@@ -53,7 +53,7 @@ ERROR: system broken: invalid TOML: Invalid TOML document: invalid value
 
 ERROR: system unknown: unknown field(s): extra
 ERROR: repository Bad_ID: ID "Bad_ID" is not lowercase kebab-case
-ERROR: repository bad-key: key must be 2–5 characters: an uppercase letter, then uppercase letters or digits
+ERROR: repository bad-key: key must be 3–5 characters: an uppercase letter, then uppercase letters or digits
 ERROR: repository bad-lists: system must be a string
 ERROR: repository bad-lists: tags must be a list of strings
 ERROR: repository bad-lists: depends-on must be a list
@@ -91,7 +91,7 @@ exit: 3
     "system broken: invalid TOML: Invalid TOML document: invalid value\n\n1:  description = [\n",
     "system unknown: unknown field(s): extra",
     "repository Bad_ID: ID \"Bad_ID\" is not lowercase kebab-case",
-    "repository bad-key: key must be 2–5 characters: an uppercase letter, then uppercase letters or digits",
+    "repository bad-key: key must be 3–5 characters: an uppercase letter, then uppercase letters or digits",
     "repository bad-lists: system must be a string",
     "repository bad-lists: tags must be a list of strings",
     "repository bad-lists: depends-on must be a list",
