@@ -6,7 +6,6 @@ export type Entry = { kind: Kind; id: string; data: Data; file: string };
 export type Finding = { errors: string[]; warnings: string[] };
 
 export const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-export const KEY_PATTERN = /^[A-Z][A-Z0-9]{2,4}$/;
 export const TICKET_KEY_PATTERN = /^[A-Z][A-Z0-9]{1,9}$/;
 export const ENTRY_DIRS: Array<[Kind, string]> = [
   ["system", "systems"],
@@ -26,7 +25,6 @@ export const FIELD_ORDER: Record<Kind, string[]> = {
   repository: [
     "name",
     "description",
-    "key",
     "ticket-key",
     "system",
     "status",

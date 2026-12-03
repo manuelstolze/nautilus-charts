@@ -11,7 +11,7 @@ Commands:
   rdeps <id> --catalog <name>
   check --catalog <name>
   add <system|repository|external> <id> --data '<JSON>' --catalog <name> [--local-path <path>] [--new-tag <name>=<description>]...
-  set <id> --catalog <name> [--data '<JSON>'] [--local-path <path>] [--new-tag <name>=<description>]... [--replace-key]
+  set <id> --catalog <name> [--data '<JSON>'] [--local-path <path>] [--new-tag <name>=<description>]...
   catalog <list|create|clone|sync> [name] [--path <path> --remote <url>]
   describe
 --- stderr
@@ -29,7 +29,7 @@ Commands:
   rdeps <id> --catalog <name>
   check --catalog <name>
   add <system|repository|external> <id> --data '<JSON>' --catalog <name> [--local-path <path>] [--new-tag <name>=<description>]...
-  set <id> --catalog <name> [--data '<JSON>'] [--local-path <path>] [--new-tag <name>=<description>]... [--replace-key]
+  set <id> --catalog <name> [--data '<JSON>'] [--local-path <path>] [--new-tag <name>=<description>]...
   catalog <list|create|clone|sync> [name] [--path <path> --remote <url>]
   describe
 --- stderr

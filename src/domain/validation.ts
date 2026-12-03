@@ -5,7 +5,6 @@ import {
   ID_PATTERN,
   isRecord,
   isString,
-  KEY_PATTERN,
   STATUSES,
   TICKET_KEY_PATTERN,
   type Data,
@@ -83,7 +82,6 @@ export function validateEntryData(
   index: CatalogIndex,
   entry: Entry,
   seen: Map<string, Entry>,
-  keys: Map<string, Entry>,
 ): Finding {
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -125,15 +123,6 @@ export function validateEntryData(
   }
 
   if (entry.kind !== "repository") return { errors, warnings };
-  const key = entry.data.key;
-  if (key !== undefined && (!isString(key) || !KEY_PATTERN.test(key))) {
-    errors.push(`${label}: key must be 3–5 characters: an uppercase letter, then uppercase letters or digits`);
-  } else if (isString(key)) {
-    const priorKey = keys.get(key);
-    if (priorKey) errors.push(`${label}: duplicate key ${JSON.stringify(key)}; also used by ${priorKey.kind} ${priorKey.id}`);
-    else keys.set(key, entry);
-  }
-
   const systemId = entry.data.system;
   if (systemId !== undefined && !isString(systemId)) {
     errors.push(`${label}: system must be a string`);
@@ -194,13 +183,12 @@ export function validateEntryData(
   return { errors, warnings };
 }
 
-/** The IDs and keys already taken, for checking a new entry against the catalog. */
+/** The IDs already taken, for checking a new entry against the catalog. */
 export function validationMaps(
   index: CatalogIndex,
   excludeEntryId?: string,
-): { seen: Map<string, Entry>; keys: Map<string, Entry> } {
+): { seen: Map<string, Entry> } {
   const seen = new Map<string, Entry>();
-  const keys = new Map<string, Entry>();
   let excluded = false;
   for (const entry of index.entries) {
     if (!excluded && entry.id === excludeEntryId && index.catalogOf(entry) === index.catalogName) {
@@ -208,11 +196,8 @@ export function validationMaps(
       continue;
     }
     if (!seen.has(entry.id)) seen.set(entry.id, entry);
-    if (index.catalogOf(entry) !== index.catalogName) continue;
-    const key = entry.kind === "repository" ? entry.data.key : undefined;
-    if (isString(key) && KEY_PATTERN.test(key) && !keys.has(key)) keys.set(key, entry);
   }
-  return { seen, keys };
+  return { seen };
 }
 
 /** The configured local paths that name a repository and so need a check on this machine. */
@@ -235,13 +220,12 @@ export function validateCatalog(snapshot: Snapshot, facts: CatalogFacts, options
   const errors = [...snapshot.loadErrors];
   const warnings: string[] = [];
   const seen = new Map<string, Entry>();
-  const keys = new Map<string, Entry>();
   for (const entry of index.entries) {
     if (index.catalogOf(entry) !== index.catalogName && !seen.has(entry.id)) seen.set(entry.id, entry);
   }
 
   for (const entry of snapshot.entries) {
-    const result = validateEntryData(index, entry, seen, keys);
+    const result = validateEntryData(index, entry, seen);
     errors.push(...result.errors);
     warnings.push(...result.warnings);
   }

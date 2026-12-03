@@ -37,7 +37,6 @@ exit: 0
     {
       "name": "Alpha App",
       "description": "Alpha application.",
-      "key": "ALP",
       "system": "alpha",
       "owner": "Team Alpha",
       "tags": [
@@ -60,7 +59,6 @@ exit: 0
     },
     {
       "description": "Beta library.",
-      "key": "BET",
       "system": "beta",
       "tags": [
         "library"
@@ -133,7 +131,6 @@ exit: 0
     {
       "name": "Alpha App",
       "description": "Alpha application.",
-      "key": "ALP",
       "system": "alpha",
       "owner": "Team Alpha",
       "tags": [
@@ -188,64 +185,6 @@ exit: 0
 }
 --- stderr
 
-## key text
-$ charts "find" "ALP" "--catalog" "nautilus"
-exit: 0
---- stdout
-repository alpha-app — Alpha App — Alpha application.
-repository old-tool — old-tool — Old tool.
-system alpha — Alpha — Alpha system.
---- stderr
-
-## key text (--json)
-$ charts "find" "ALP" "--catalog" "nautilus" "--json"
-exit: 0
---- stdout
-{
-  "entries": [
-    {
-      "name": "Alpha App",
-      "description": "Alpha application.",
-      "key": "ALP",
-      "system": "alpha",
-      "owner": "Team Alpha",
-      "tags": [
-        "utility"
-      ],
-      "remote": "https://example.com/shop/alpha-app.git",
-      "default-branch": "main",
-      "depends-on": [
-        {
-          "id": "beta-lib",
-          "via": "npm"
-        },
-        {
-          "id": "stripe",
-          "via": "API"
-        }
-      ],
-      "type": "repository",
-      "id": "alpha-app"
-    },
-    {
-      "description": "Old tool.",
-      "system": "alpha",
-      "status": "archived",
-      "type": "repository",
-      "id": "old-tool",
-      "name": "old-tool"
-    },
-    {
-      "name": "Alpha",
-      "description": "Alpha system.",
-      "owner": "Team Alpha",
-      "type": "system",
-      "id": "alpha"
-    }
-  ]
-}
---- stderr
-
 ## system filter
 $ charts "find" "--system" "alpha" "--catalog" "nautilus"
 exit: 0
@@ -264,7 +203,6 @@ exit: 0
     {
       "name": "Alpha App",
       "description": "Alpha application.",
-      "key": "ALP",
       "system": "alpha",
       "owner": "Team Alpha",
       "tags": [
@@ -319,7 +257,6 @@ exit: 0
   "entries": [
     {
       "description": "Beta library.",
-      "key": "BET",
       "system": "beta",
       "tags": [
         "library"
@@ -420,7 +357,6 @@ exit: 0
     {
       "name": "Alpha App",
       "description": "Alpha application.",
-      "key": "ALP",
       "system": "alpha",
       "owner": "Team Alpha",
       "tags": [
@@ -468,7 +404,6 @@ exit: 0
     {
       "name": "Alpha App",
       "description": "Alpha application.",
-      "key": "ALP",
       "system": "alpha",
       "owner": "Team Alpha",
       "tags": [

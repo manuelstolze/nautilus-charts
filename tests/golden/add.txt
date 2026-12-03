@@ -30,14 +30,13 @@ description = "Line one.\nLine two."
 status = "planned"
 
 ## repository success with a local path
-$ charts "add" "repository" "new-repo" "--data" "{\"depends-on\":[{\"id\":\"beta-lib\",\"via\":\"npm package\"},{\"id\":\"stripe\"}],\"tags\":[\"library\",\"utility\"],\"system\":\"alpha\",\"key\":\"NEW\",\"remote\":\"https://example.com/shop/new-repo.git\",\"description\":\"A new repository.\",\"default-branch\":\"main\"}" "--local-path" "<TMP>/work/new-repo" "--catalog" "nautilus"
+$ charts "add" "repository" "new-repo" "--data" "{\"depends-on\":[{\"id\":\"beta-lib\",\"via\":\"npm package\"},{\"id\":\"stripe\"}],\"tags\":[\"library\",\"utility\"],\"system\":\"alpha\",\"remote\":\"https://example.com/shop/new-repo.git\",\"description\":\"A new repository.\",\"default-branch\":\"main\"}" "--local-path" "<TMP>/work/new-repo" "--catalog" "nautilus"
 exit: 0
 --- stdout
 Created repository new-repo; validation ok
 --- stderr
 --- file repositories/new-repo.toml
 description = "A new repository."
-key = "NEW"
 system = "alpha"
 tags = ["library", "utility"]
 remote = "https://example.com/shop/new-repo.git"
@@ -48,7 +47,7 @@ alpha-app = "<TMP>/work/alpha-app"
 new-repo = "<TMP>/work/new-repo"
 
 ## repository success with a local path (--json)
-$ charts "add" "repository" "new-repo" "--data" "{\"depends-on\":[{\"id\":\"beta-lib\",\"via\":\"npm package\"},{\"id\":\"stripe\"}],\"tags\":[\"library\",\"utility\"],\"system\":\"alpha\",\"key\":\"NEW\",\"remote\":\"https://example.com/shop/new-repo.git\",\"description\":\"A new repository.\",\"default-branch\":\"main\"}" "--local-path" "<TMP>/work/new-repo" "--catalog" "nautilus" "--json"
+$ charts "add" "repository" "new-repo" "--data" "{\"depends-on\":[{\"id\":\"beta-lib\",\"via\":\"npm package\"},{\"id\":\"stripe\"}],\"tags\":[\"library\",\"utility\"],\"system\":\"alpha\",\"remote\":\"https://example.com/shop/new-repo.git\",\"description\":\"A new repository.\",\"default-branch\":\"main\"}" "--local-path" "<TMP>/work/new-repo" "--catalog" "nautilus" "--json"
 exit: 0
 --- stdout
 {
@@ -64,7 +63,6 @@ exit: 0
 --- stderr
 --- file repositories/new-repo.toml
 description = "A new repository."
-key = "NEW"
 system = "alpha"
 tags = ["library", "utility"]
 remote = "https://example.com/shop/new-repo.git"
@@ -140,14 +138,13 @@ provider = "example"
 kind = "saas"
 
 ## invalid input
-$ charts "add" "repository" "bad-input" "--data" "{\"description\":\"Bad.\",\"key\":\"ALP\",\"status\":\"paused\",\"tags\":[\"unknown\"],\"extra\":1,\"depends-on\":[{\"id\":\"alpha\"},{\"id\":\"old-api\"}]}" "--catalog" "nautilus"
+$ charts "add" "repository" "bad-input" "--data" "{\"description\":\"Bad.\",\"key\":\"ABC\",\"status\":\"paused\",\"tags\":[\"unknown\"],\"extra\":1,\"depends-on\":[{\"id\":\"alpha\"},{\"id\":\"old-api\"}]}" "--catalog" "nautilus"
 exit: 3
 --- stdout
 WARNING: repository bad-input: depends-on[1] points to archived entry "old-api"
 --- stderr
-ERROR: repository bad-input: unknown field(s): extra
+ERROR: repository bad-input: unknown field(s): extra, key
 ERROR: repository bad-input: invalid status "paused"
-ERROR: repository bad-input: duplicate key "ALP"; also used by repository alpha-app
 ERROR: repository bad-input: tag "unknown" is not defined in the tag list
 ERROR: repository bad-input: depends-on[0] ID "alpha" is not a repository or external
 ERROR: could not add repository bad-input: validation failed
@@ -155,7 +152,7 @@ ERROR: could not add repository bad-input: validation failed
 (absent)
 
 ## invalid input (--json)
-$ charts "add" "repository" "bad-input" "--data" "{\"description\":\"Bad.\",\"key\":\"ALP\",\"status\":\"paused\",\"tags\":[\"unknown\"],\"extra\":1,\"depends-on\":[{\"id\":\"alpha\"},{\"id\":\"old-api\"}]}" "--catalog" "nautilus" "--json"
+$ charts "add" "repository" "bad-input" "--data" "{\"description\":\"Bad.\",\"key\":\"ABC\",\"status\":\"paused\",\"tags\":[\"unknown\"],\"extra\":1,\"depends-on\":[{\"id\":\"alpha\"},{\"id\":\"old-api\"}]}" "--catalog" "nautilus" "--json"
 exit: 3
 --- stdout
 {
@@ -164,9 +161,8 @@ exit: 3
     "message": "could not add repository bad-input: validation failed",
     "details": {
       "errors": [
-        "repository bad-input: unknown field(s): extra",
+        "repository bad-input: unknown field(s): extra, key",
         "repository bad-input: invalid status \"paused\"",
-        "repository bad-input: duplicate key \"ALP\"; also used by repository alpha-app",
         "repository bad-input: tag \"unknown\" is not defined in the tag list",
         "repository bad-input: depends-on[0] ID \"alpha\" is not a repository or external"
       ],

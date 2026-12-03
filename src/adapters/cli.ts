@@ -31,7 +31,6 @@ export type Options = {
   data?: Data;
   localPath?: string;
   newTags?: NewTag[];
-  replaceKey?: boolean;
   system?: string;
   tag?: string;
   status?: string;
@@ -122,19 +121,12 @@ function parseSet(rest: string[]): Options {
   const positional: string[] = [];
   let dataText: string | undefined;
   let localPathSet = false;
-  let replaceKeySet = false;
   const newTags: NewTag[] = [];
   const newTagNames = new Set<string>();
   for (let index = 0; index < rest.length; index += 1) {
     const argument = rest[index];
     if (argument === "--json") {
       options.json = true;
-      continue;
-    }
-    if (argument === "--replace-key") {
-      if (replaceKeySet) throw new Error("--replace-key can be used only once");
-      replaceKeySet = true;
-      options.replaceKey = true;
       continue;
     }
     if (argument === "--data" || argument === "--local-path" || argument === "--new-tag" || argument === "--catalog") {
@@ -183,10 +175,7 @@ function parseSet(rest: string[]): Options {
     }
     if (!isRecord(parsed)) throw new Error("--data must be a JSON object");
     if (Object.hasOwn(parsed, "id")) throw new Error("do not include id in --data; pass it as the positional ID");
-    if (replaceKeySet && !Object.hasOwn(parsed, "key")) throw new Error("--replace-key requires key in --data");
     options.data = parsed;
-  } else if (replaceKeySet) {
-    throw new Error("--replace-key requires key in --data");
   }
   options.newTags = newTags;
   return options;
@@ -432,17 +421,11 @@ export const COMMANDS: CommandSpec[] = [
   },
   {
     name: "set",
-    usage: "<id> --catalog <name> [--data '<JSON>'] [--local-path <path>] [--new-tag <name>=<description>]... [--replace-key]",
+    usage: "<id> --catalog <name> [--data '<JSON>'] [--local-path <path>] [--new-tag <name>=<description>]...",
     summary: "Updates the given fields of an entry and validates the whole catalog; nothing is kept when that fails.",
     arguments: positionalSchema([ID_SCHEMA]),
     options: {
-      ...optionsSchema(
-        {
-          ...ENTRY_OPTIONS,
-          "replace-key": { type: "boolean", description: "allow changing an existing repository key; needs key in --data" },
-        },
-        ["catalog"],
-      ),
+      ...optionsSchema(ENTRY_OPTIONS, ["catalog"]),
       anyOf: [{ required: ["data"] }, { required: ["local-path"] }],
     },
     output: {
@@ -590,7 +573,6 @@ export function renderShow(json: boolean, result: EntryResult): number {
   for (const key of [
     "name",
     "description",
-    "key",
     "ticket-key",
     "system",
     "status",

@@ -92,6 +92,16 @@ describe("describe", () => {
     }
   });
 
+  test("does not list --replace-key for set", () => {
+    const { commands } = JSON.parse(run(["describe", "--json"]).stdout) as {
+      commands: Array<{ name: string; usage: string; options: { properties: Record<string, unknown> } }>;
+    };
+    const set = commands.find((command) => command.name === "set");
+    assert.ok(set);
+    assert.doesNotMatch(set.usage, /replace-key/);
+    assert.equal("replace-key" in set.options.properties, false);
+  });
+
   test("refuses arguments", () => {
     const result = run(["describe", "extra", "--json"]);
     assert.equal(result.status, 1);
@@ -157,8 +167,8 @@ describe("command table", () => {
 describe("version", () => {
   const manifest = JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf8")) as { version: string };
 
-  test("package.json sets Charts at version 3.1.0", () => {
-    assert.equal(manifest.version, "3.1.0");
+  test("package.json sets Charts at version 4.0.0", () => {
+    assert.equal(manifest.version, "4.0.0");
   });
 
   test("--version prints the module and the version from package.json, as text or JSON", () => {

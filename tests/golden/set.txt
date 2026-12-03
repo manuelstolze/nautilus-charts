@@ -7,7 +7,6 @@ Updated repository alpha-app; changed fields: description; validation ok
 --- file repositories/alpha-app.toml
 name = "Alpha App"
 description = "Updated application."
-key = "ALP"
 system = "alpha"
 owner = "Team Alpha"
 tags = ["utility"]
@@ -37,7 +36,6 @@ exit: 0
 --- file repositories/alpha-app.toml
 name = "Alpha App"
 description = "Updated application."
-key = "ALP"
 system = "alpha"
 owner = "Team Alpha"
 tags = ["utility"]
@@ -54,7 +52,6 @@ No change to repository alpha-app
 --- file repositories/alpha-app.toml
 name = "Alpha App"
 description = "Alpha application."
-key = "ALP"
 system = "alpha"
 owner = "Team Alpha"
 tags = ["utility"]
@@ -82,7 +79,6 @@ exit: 0
 --- file repositories/alpha-app.toml
 name = "Alpha App"
 description = "Alpha application."
-key = "ALP"
 system = "alpha"
 owner = "Team Alpha"
 tags = ["utility"]
@@ -90,17 +86,16 @@ remote = "https://example.com/shop/alpha-app.git"
 default-branch = "main"
 depends-on = [{ id = "beta-lib", via = "npm" }, { id = "stripe", via = "API" }]
 
-## refused key change
-$ charts "set" "alpha-app" "--data" "{\"key\":\"NEW\"}" "--catalog" "nautilus"
+## unknown key field
+$ charts "set" "alpha-app" "--data" "{\"key\":\"ABC\"}" "--catalog" "nautilus"
 exit: 3
 --- stdout
 --- stderr
-ERROR: repository alpha-app: changing an existing key requires --replace-key
+ERROR: repository alpha-app: unknown field(s): key
 ERROR: could not set repository alpha-app: validation failed
 --- file repositories/alpha-app.toml
 name = "Alpha App"
 description = "Alpha application."
-key = "ALP"
 system = "alpha"
 owner = "Team Alpha"
 tags = ["utility"]
@@ -108,8 +103,8 @@ remote = "https://example.com/shop/alpha-app.git"
 default-branch = "main"
 depends-on = [{ id = "beta-lib", via = "npm" }, { id = "stripe", via = "API" }]
 
-## refused key change (--json)
-$ charts "set" "alpha-app" "--data" "{\"key\":\"NEW\"}" "--catalog" "nautilus" "--json"
+## unknown key field (--json)
+$ charts "set" "alpha-app" "--data" "{\"key\":\"ABC\"}" "--catalog" "nautilus" "--json"
 exit: 3
 --- stdout
 {
@@ -118,7 +113,7 @@ exit: 3
     "message": "could not set repository alpha-app: validation failed",
     "details": {
       "errors": [
-        "repository alpha-app: changing an existing key requires --replace-key"
+        "repository alpha-app: unknown field(s): key"
       ],
       "warnings": []
     }
@@ -128,7 +123,6 @@ exit: 3
 --- file repositories/alpha-app.toml
 name = "Alpha App"
 description = "Alpha application."
-key = "ALP"
 system = "alpha"
 owner = "Team Alpha"
 tags = ["utility"]

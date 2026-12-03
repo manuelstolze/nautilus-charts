@@ -16,7 +16,6 @@ export type SetOptions = {
   data?: Data;
   localPath?: string;
   newTags?: readonly NewTag[];
-  replaceKey?: boolean;
 };
 export type SetResult =
   | { ok: true; type: Kind; id: string; changed: string[]; newTags: string[]; validation: Finding }
@@ -59,25 +58,15 @@ export function set(ports: Ports, options: SetOptions): SetResult {
   const type = current.kind;
   const path = current.file;
 
-  const { data, localPath, newTags = [], replaceKey = false } = options;
+  const { data, localPath, newTags = [] } = options;
   if (data === undefined && localPath === undefined) return usage("set requires --data or --local-path");
   if (data !== undefined && !isRecord(data)) return usage("--data must be a JSON object");
   if (data && Object.hasOwn(data, "id")) return usage("--data must not contain id");
   if (data && containsNull(data)) return usage("--data must not contain JSON null values");
-  if (replaceKey && (!data || !Object.hasOwn(data, "key"))) return usage("--replace-key requires key in --data");
   if (localPath !== undefined && current.kind !== "repository") return usage("--local-path is valid only for a repository");
   if (newTags.length > 0 && current.kind !== "repository") return usage("--new-tag is valid only for a repository");
 
-
   const merged = mergeEntryData(current.data, data ?? {});
-  if (
-    current.kind === "repository"
-    && Object.hasOwn(current.data, "key")
-    && merged.changed.includes("key")
-    && !replaceKey
-  ) {
-    return failure([`${current.kind} ${options.id}: changing an existing key requires --replace-key`]);
-  }
 
   const newTagErrors = validateNewTags(index.snapshot.tags, newTags, merged.data.tags);
   if (newTagErrors.length) return failure(newTagErrors);
@@ -86,7 +75,7 @@ export function set(ports: Ports, options: SetOptions): SetResult {
   for (const tag of newTags) Object.defineProperty(effectiveTags, tag.name, { value: tag.description, enumerable: true, writable: true });
   const effectiveIndex = new CatalogIndex({ ...index.snapshot, tags: effectiveTags });
   const maps = validationMaps(index, options.id);
-  const finding = validateEntryData(effectiveIndex, { ...current, data: merged.data }, maps.seen, maps.keys);
+  const finding = validateEntryData(effectiveIndex, { ...current, data: merged.data }, maps.seen);
   if (finding.errors.length) return failure(finding.errors, "invalid-entry", finding.warnings);
 
   const localPathUnchanged = localPath === undefined || index.snapshot.localPaths?.[options.id] === localPath;

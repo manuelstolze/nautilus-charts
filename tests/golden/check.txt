@@ -53,11 +53,10 @@ ERROR: system broken: invalid TOML: Invalid TOML document: invalid value
 
 ERROR: system unknown: unknown field(s): extra
 ERROR: repository Bad_ID: ID "Bad_ID" is not lowercase kebab-case
-ERROR: repository bad-key: key must be 3–5 characters: an uppercase letter, then uppercase letters or digits
 ERROR: repository bad-lists: system must be a string
 ERROR: repository bad-lists: tags must be a list of strings
 ERROR: repository bad-lists: depends-on must be a list
-ERROR: repository dup-key: duplicate key "ALP"; also used by repository alpha-app
+ERROR: repository keyed: unknown field(s): key
 ERROR: repository messy: description must be a string
 ERROR: repository messy: name must be a string
 ERROR: repository messy: invalid status "paused"
@@ -91,11 +90,10 @@ exit: 3
     "system broken: invalid TOML: Invalid TOML document: invalid value\n\n1:  description = [\n",
     "system unknown: unknown field(s): extra",
     "repository Bad_ID: ID \"Bad_ID\" is not lowercase kebab-case",
-    "repository bad-key: key must be 3–5 characters: an uppercase letter, then uppercase letters or digits",
     "repository bad-lists: system must be a string",
     "repository bad-lists: tags must be a list of strings",
     "repository bad-lists: depends-on must be a list",
-    "repository dup-key: duplicate key \"ALP\"; also used by repository alpha-app",
+    "repository keyed: unknown field(s): key",
     "repository messy: description must be a string",
     "repository messy: name must be a string",
     "repository messy: invalid status \"paused\"",

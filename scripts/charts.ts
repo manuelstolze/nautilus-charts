@@ -113,7 +113,8 @@ function bridgeLookupError(index: CatalogIndex): ChartsError | null {
   return new ChartsError("external", `cannot search registered catalogs because they could not be read: ${details}`);
 }
 
-function buildPorts(options: Options, root: string, registry: FileCatalogRegistry): Ports {
+/** Builds the ports for one command; `scripts/remove-keys.ts` reuses it. */
+export function buildPorts(options: Options, root: string, registry: FileCatalogRegistry): Ports {
   const registrations = registry.list();
   if (registrations.length === 0) {
     throw new ChartsError("usage", "no catalogs are registered; run charts catalog create or charts catalog clone");
@@ -262,7 +263,6 @@ export function main(argv = process.argv.slice(2), root = ROOT, registryPath?: s
           data: options.data,
           localPath: options.localPath,
           newTags: options.newTags,
-          replaceKey: options.replaceKey,
         }));
       case "check":
         return renderCheck(options.json, check(ports));

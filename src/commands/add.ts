@@ -38,7 +38,7 @@ export function add(ports: Ports, { kind, id, data, localPath, newTags = [] }: A
   for (const tag of newTags) effectiveTags[tag.name] = tag.description;
   const effectiveIndex = new CatalogIndex({ ...index.snapshot, tags: effectiveTags });
   const maps = validationMaps(index);
-  const inputFinding = validateEntryData(effectiveIndex, { kind, id, data, file: path }, maps.seen, maps.keys);
+  const inputFinding = validateEntryData(effectiveIndex, { kind, id, data, file: path }, maps.seen);
   if (inputFinding.errors.length) return failure(inputFinding.errors, "invalid-entry", inputFinding.warnings);
 
   if (ports.catalogName !== undefined) {

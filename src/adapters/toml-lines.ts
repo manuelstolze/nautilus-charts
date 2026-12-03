@@ -132,13 +132,16 @@ function trailingCommentSuffix(line: string): string {
   return "";
 }
 
-/** Replaces or inserts root fields without rewriting the other TOML lines. */
-export function setTomlFields(text: string, fields: Record<string, unknown>, order: readonly string[]): SetTomlFieldsResult {
-  const originalLines = splitLines(text);
+/** Splits TOML text into lines without a byte-order mark, and reports whether it had one. */
+function rootLines(text: string): { lines: Line[]; hasBom: boolean } {
   const hasBom = text.startsWith("\uFEFF");
-  const lines = originalLines.map(({ ...line }) => line);
+  const lines = splitLines(text).map(({ ...line }) => line);
   if (hasBom && lines[0]) lines[0].text = lines[0].text.slice(1);
-  const targets = new Set(Object.keys(fields));
+  return { lines, hasBom };
+}
+
+/** Finds the root assignments and the lines each one spans. */
+function rootAssignments(lines: readonly Line[]): Assignment[] | { error: "table-section" | "unsafe-value" } {
   const assignments: Assignment[] = [];
   const state: ValueState = { quote: null, arrays: 0, tables: 0 };
   const sectionHeader = /^\s*\[{1,2}/;
@@ -167,6 +170,41 @@ export function setTomlFields(text: string, fields: Record<string, unknown>, ord
     assignments.push(assignment);
     index = assignment.end + 1;
   }
+  return assignments;
+}
+
+export type RemoveTomlFieldResult =
+  | { text: string; removed: string | null }
+  | { error: "duplicate-field" | "dotted-key" | "table-section" | "unsafe-value" | "multi-line-value" };
+
+/**
+ * Removes the single-line root assignment of `field` and keeps every other
+ * line, including comments and blank lines. `removed` is the removed line, or
+ * null when the field is absent.
+ */
+export function removeTomlField(text: string, field: string): RemoveTomlFieldResult {
+  const { lines, hasBom } = rootLines(text);
+  const assignments = rootAssignments(lines);
+  if (!Array.isArray(assignments)) return assignments;
+  const matches = assignments.filter(({ key }) => key === field);
+  if (matches.some(({ dotted }) => dotted)) return { error: "dotted-key" };
+  if (matches.length > 1) return { error: "duplicate-field" };
+  const [match] = matches;
+  if (!match) return { text, removed: null };
+  if (match.end !== match.start) return { error: "multi-line-value" };
+  const removed = lines[match.start].text;
+  const kept = lines.filter((_, index) => index !== match.start);
+  const updated = kept.map(({ text: content, ending }) => `${content}${ending}`).join("");
+  return { text: `${hasBom ? "\uFEFF" : ""}${updated}`, removed };
+}
+
+/** Replaces or inserts root fields without rewriting the other TOML lines. */
+export function setTomlFields(text: string, fields: Record<string, unknown>, order: readonly string[]): SetTomlFieldsResult {
+  const { lines, hasBom } = rootLines(text);
+  const targets = new Set(Object.keys(fields));
+  const found = rootAssignments(lines);
+  if (!Array.isArray(found)) return found;
+  const assignments = found;
 
   const matches = new Map<string, Assignment[]>();
   for (const assignment of assignments) {
