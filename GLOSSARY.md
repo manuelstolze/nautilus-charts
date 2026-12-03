@@ -21,7 +21,7 @@ A Repository that belongs to no System because it is not part of any product or 
 _Avoid_: Personal system, standalone, misc
 
 **Repository key**:
-The short uppercase code that starts every change ID of one Repository, for example `NBR`. It never changes once a change uses it.
+The short uppercase code that starts every change ID of one Repository, for example `NBR`. It has 3 to 5 characters; 3 is preferred, and 4 or 5 are used only when no fitting 3-character key is free. It never changes once a change uses it.
 _Avoid_: Prefix, project key
 
 **Ticket key**:
