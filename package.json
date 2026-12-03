@@ -11,6 +11,7 @@
   },
   "scripts": {
     "charts": "node scripts/charts.ts",
+    "remove-keys": "node scripts/remove-keys.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"tests/*.test.ts\"",
     "check": "npm run typecheck && npm test"
