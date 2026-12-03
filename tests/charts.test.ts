@@ -486,18 +486,12 @@ describe("catalog validation", () => {
     assert.ok(errors.some((error) => error.includes("the local paths are not ignored")));
   });
 
-  test("accepts a repository key and returns it from show and find", () => {
-    write("repositories/alpha-app.toml", 'description = "Alpha application."\nkey = "NBR"\nsystem = "alpha"\n');
-    assert.deepEqual(validateCatalog({ store: new TomlStore(root, chartsRoot), git: new GitCli(root) }).errors, []);
-
-    const shown = capture(() => main(["show", "alpha-app", "--json"], root));
-    assert.equal(shown.result, 0);
-    assert.equal(JSON.parse(shown.output.join("\n")).key, "NBR");
-    assert.ok(capture(() => main(["show", "alpha-app"], root)).output.join("\n").includes("key=NBR"));
-
-    const found = capture(() => main(["find", "NBR", "--json"], root));
-    assert.equal(found.result, 0);
-    assert.deepEqual(JSON.parse(found.output.join("\n")).entries.map((entry: { id: string }) => entry.id), ["alpha-app"]);
+  test("rejects key in a catalog file as an unknown field", () => {
+    write("repositories/alpha-app.toml", 'description = "Alpha application."\nkey = "ABC"\nsystem = "alpha"\n');
+    assert.deepEqual(
+      validateCatalog({ store: new TomlStore(root, chartsRoot), git: new GitCli(root) }).errors,
+      ["repository alpha-app: unknown field(s): key"],
+    );
   });
 
   test("shows resolved ticket keys in JSON for repositories only", () => {
@@ -532,36 +526,18 @@ describe("catalog validation", () => {
     }
   });
 
-  test("checks repository key form, type, uniqueness, and entry type", () => {
-    const form = "key must be 3–5 characters: an uppercase letter, then uppercase letters or digits";
-    write("repositories/lower-key.toml", 'description = "Lowercase key."\nkey = "nb"\n');
-    write("repositories/short-key.toml", 'description = "Short key."\nkey = "N"\n');
-    write("repositories/long-key.toml", 'description = "Long key."\nkey = "NBRIDGE"\n');
-    write("repositories/two-key.toml", 'description = "Two-character key."\nkey = "NB"\n');
-    write("repositories/six-key.toml", 'description = "Six-character key."\nkey = "NBRIDG"\n');
-    write("repositories/four-key.toml", 'description = "Four-character key."\nkey = "NBRI"\n');
-    write("repositories/five-key.toml", 'description = "Five-character key."\nkey = "NBRID"\n');
-    write("repositories/digit-key.toml", 'description = "Digit first."\nkey = "1NB"\n');
-    write("repositories/number-key.toml", 'description = "Number key."\nkey = 12\n');
-    write("repositories/first-key.toml", 'description = "First key."\nkey = "NBR"\n');
-    write("repositories/second-key.toml", 'description = "Second key."\nkey = "NBR"\n');
+  test("accepts repositories without keys and rejects key on any entry type", () => {
+    write("repositories/first-repo.toml", 'description = "First repository."\n');
+    write("repositories/second-repo.toml", 'description = "Second repository."\n');
+    assert.deepEqual(validateCatalog({ store: new TomlStore(root, chartsRoot), git: new GitCli(root) }).errors, []);
+
+    write("repositories/keyed-repo.toml", 'description = "Keyed repository."\nkey = "ABC"\n');
     write("systems/system-key.toml", 'description = "System key."\nkey = "SYS"\n');
     const { errors } = validateCatalog({ store: new TomlStore(root, chartsRoot), git: new GitCli(root) });
-
-    for (const id of ["lower-key", "short-key", "long-key", "two-key", "six-key", "digit-key", "number-key"]) {
-      assert.deepEqual(errors.filter((error) => error.startsWith(`repository ${id}:`)), [`repository ${id}: ${form}`]);
-    }
-    for (const id of ["four-key", "five-key"]) {
-      assert.deepEqual(errors.filter((error) => error.startsWith(`repository ${id}:`)), []);
-    }
-    assert.deepEqual(
-      errors.filter((error) => error.includes("duplicate key")),
-      ['repository second-key: duplicate key "NBR"; also used by repository first-key'],
-    );
-    assert.deepEqual(
-      errors.filter((error) => error.startsWith("system system-key:")),
-      ["system system-key: unknown field(s): key"],
-    );
+    assert.deepEqual([...errors].sort(), [
+      "repository keyed-repo: unknown field(s): key",
+      "system system-key: unknown field(s): key",
+    ]);
   });
 
   test("prints check results as JSON and exits with 3 on errors", () => {
@@ -627,7 +603,6 @@ describe("charts add", () => {
 
     const repoData = {
       description: 'Uses a "quoted" name.\nSecond line.',
-      key: "NEW",
       "ticket-key": "ABC",
       system: "alpha",
       tags: ["utility", "library"],
@@ -639,7 +614,8 @@ describe("charts add", () => {
     const repositoryContent = readFileSync(repositoryFile, "utf8");
     const repositoryParsed = JSON.parse(JSON.stringify(parseToml(repositoryContent))) as Record<string, unknown>;
     assert.deepEqual(repositoryParsed, repoData);
-    assert.ok(repositoryContent.indexOf('key = "NEW"') < repositoryContent.indexOf('ticket-key = "ABC"'));
+    assert.ok(repositoryContent.indexOf('ticket-key = "ABC"') < repositoryContent.indexOf('system = "alpha"'));
+    assert.doesNotMatch(readFileSync(join(chartsRoot, "templates/repository.toml"), "utf8"), /^#? ?key =/m);
     assert.ok(readFileSync(join(chartsRoot, "templates/repository.toml"), "utf8").includes('# ticket-key = "ABC"'));
     assert.ok(!("id" in repositoryParsed));
     assert.ok(!repositoryContent.includes("Short purpose of this repository"));
@@ -662,7 +638,6 @@ describe("charts add", () => {
       "--data", JSON.stringify({
         name: "Charts template",
         description: "Written from Charts.",
-        key: "NCH",
         system: "alpha",
       }),
       "--json",
@@ -695,8 +670,8 @@ describe("charts add", () => {
     const result = new TomlStore(root, chartsRoot).updateEntry(
       "repository",
       "alpha-app",
-      { key: "NEW" },
-      ["key"],
+      { owner: "Team Alpha" },
+      ["owner"],
     );
     assert.equal(result.status, "invalid");
     if (result.status === "invalid") {
@@ -786,11 +761,9 @@ describe("charts add", () => {
     }
   });
 
-  test("checks keys, tags, dependencies, and remotes before writing", () => {
-    write("repositories/alpha-app.toml", 'description = "Alpha application."\nkey = "NBR"\n');
+  test("checks unknown fields, tags, dependencies, and remotes before writing", () => {
     const cases = [
-      { id: "bad-key", data: { description: "Example.", key: "not-valid" }, error: "key must be" },
-      { id: "duplicate-key", data: { description: "Example.", key: "NBR" }, error: "duplicate key" },
+      { id: "with-key", data: { description: "Example.", key: "ABC" }, error: "unknown field(s): key" },
       { id: "bad-tag", data: { description: "Example.", tags: ["unknown"] }, error: "tag" },
       { id: "bad-dependency", data: { description: "Example.", "depends-on": [{ id: "missing" }] }, error: "does not exist" },
       { id: "system-dependency", data: { description: "Example.", "depends-on": [{ id: "alpha" }] }, error: "not a repository or external" },
@@ -1350,13 +1323,13 @@ describe("charts set", () => {
   test("adds a missing field in template order and keeps all other text", () => {
     const original = '# header\ndescription = "Alpha application."\n# before system\nsystem = "alpha"\ntags = ["utility"]\n# footer\n';
     write("repositories/alpha-app.toml", original);
-    const result = update("alpha-app", { key: "NEW" }, ["--json"]);
+    const result = update("alpha-app", { "ticket-key": "NEW" }, ["--json"]);
     const payload = JSON.parse(result.output.join("\\n"));
     assert.equal(result.result, 0, JSON.stringify({ output: result.output, errors: result.errors }));
-    assert.deepEqual(payload.changed, ["key"]);
+    assert.deepEqual(payload.changed, ["ticket-key"]);
     assert.equal(
       readFileSync(join(root, "repositories/alpha-app.toml"), "utf8"),
-      '# header\ndescription = "Alpha application."\nkey = "NEW"\n# before system\nsystem = "alpha"\ntags = ["utility"]\n# footer\n',
+      '# header\ndescription = "Alpha application."\nticket-key = "NEW"\n# before system\nsystem = "alpha"\ntags = ["utility"]\n# footer\n',
     );
   });
 

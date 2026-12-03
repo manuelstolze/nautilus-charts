@@ -22,7 +22,7 @@ exit: 0
 $ charts "show" "alpha-app" "--catalog" "nautilus"
 exit: 0
 --- stdout
-repository alpha-app — name=Alpha App — description=Alpha application. — key=ALP — system=alpha — owner=Team Alpha — tags=utility — remote=https://example.com/shop/alpha-app.git — default-branch=main — depends-on=id=beta-lib, via=npm, id=stripe, via=API — local_path=<TMP>/work/alpha-app — local_path_status=ok
+repository alpha-app — name=Alpha App — description=Alpha application. — system=alpha — owner=Team Alpha — tags=utility — remote=https://example.com/shop/alpha-app.git — default-branch=main — depends-on=id=beta-lib, via=npm, id=stripe, via=API — local_path=<TMP>/work/alpha-app — local_path_status=ok
 --- stderr
 
 ## repository with an ok path (--json)
@@ -32,7 +32,6 @@ exit: 0
 {
   "name": "Alpha App",
   "description": "Alpha application.",
-  "key": "ALP",
   "system": "alpha",
   "owner": "Team Alpha",
   "tags": [
@@ -63,7 +62,7 @@ exit: 0
 $ charts "show" "alpha-app" "--catalog" "nautilus"
 exit: 0
 --- stdout
-repository alpha-app — name=Alpha App — description=Alpha application. — key=ALP — system=alpha — owner=Team Alpha — tags=utility — remote=https://example.com/shop/alpha-app.git — default-branch=main — depends-on=id=beta-lib, via=npm, id=stripe, via=API — local_path=<TMP>/work/alpha-app — local_path_status=ok — resolved_ticket_key=ABC — ticket_key_source=system
+repository alpha-app — name=Alpha App — description=Alpha application. — system=alpha — owner=Team Alpha — tags=utility — remote=https://example.com/shop/alpha-app.git — default-branch=main — depends-on=id=beta-lib, via=npm, id=stripe, via=API — local_path=<TMP>/work/alpha-app — local_path_status=ok — resolved_ticket_key=ABC — ticket_key_source=system
 --- stderr
 
 ## repository with an inherited ticket key (--json)
@@ -73,7 +72,6 @@ exit: 0
 {
   "name": "Alpha App",
   "description": "Alpha application.",
-  "key": "ALP",
   "system": "alpha",
   "owner": "Team Alpha",
   "tags": [
@@ -104,7 +102,7 @@ exit: 0
 $ charts "show" "beta-lib" "--catalog" "nautilus"
 exit: 0
 --- stdout
-repository beta-lib — name=beta-lib — description=Beta library. — key=BET — system=beta — tags=library — local_path_status=not configured
+repository beta-lib — name=beta-lib — description=Beta library. — system=beta — tags=library — local_path_status=not configured
 --- stderr
 
 ## repository with no path configured (--json)
@@ -113,7 +111,6 @@ exit: 0
 --- stdout
 {
   "description": "Beta library.",
-  "key": "BET",
   "system": "beta",
   "tags": [
     "library"
@@ -175,7 +172,7 @@ exit: 2
 $ charts "show" "alpha-app" "--catalog" "nautilus"
 exit: 0
 --- stdout
-repository alpha-app — name=Alpha App — description=Alpha application. — key=ALP — system=alpha — owner=Team Alpha — tags=utility — remote=https://example.com/shop/alpha-app.git — default-branch=main — depends-on=id=beta-lib, via=npm, id=stripe, via=API — local_path_status=path does not exist: <TMP>/work/absent
+repository alpha-app — name=Alpha App — description=Alpha application. — system=alpha — owner=Team Alpha — tags=utility — remote=https://example.com/shop/alpha-app.git — default-branch=main — depends-on=id=beta-lib, via=npm, id=stripe, via=API — local_path_status=path does not exist: <TMP>/work/absent
 --- stderr
 
 ## repository with a missing path (--json)
@@ -185,7 +182,6 @@ exit: 0
 {
   "name": "Alpha App",
   "description": "Alpha application.",
-  "key": "ALP",
   "system": "alpha",
   "owner": "Team Alpha",
   "tags": [
@@ -216,7 +212,7 @@ exit: 0
 $ charts "show" "alpha-app" "--catalog" "nautilus"
 exit: 0
 --- stdout
-repository alpha-app — name=Alpha App — description=Alpha application. — key=ALP — system=alpha — owner=Team Alpha — tags=utility — remote=https://example.com/shop/alpha-app.git — default-branch=main — depends-on=id=beta-lib, via=npm, id=stripe, via=API — local_path_status=remote does not match "https://example.com/shop/alpha-app.git"
+repository alpha-app — name=Alpha App — description=Alpha application. — system=alpha — owner=Team Alpha — tags=utility — remote=https://example.com/shop/alpha-app.git — default-branch=main — depends-on=id=beta-lib, via=npm, id=stripe, via=API — local_path_status=remote does not match "https://example.com/shop/alpha-app.git"
 --- stderr
 
 ## repository with a remote mismatch (--json)
@@ -226,7 +222,6 @@ exit: 0
 {
   "name": "Alpha App",
   "description": "Alpha application.",
-  "key": "ALP",
   "system": "alpha",
   "owner": "Team Alpha",
   "tags": [
@@ -257,7 +252,7 @@ exit: 0
 $ charts "show" "beta-lib" "--catalog" "nautilus"
 exit: 0
 --- stdout
-repository beta-lib — name=beta-lib — description=Beta library. — key=BET — system=beta — tags=library — local_path_status=not a Git repository root: <TMP>/work/plain
+repository beta-lib — name=beta-lib — description=Beta library. — system=beta — tags=library — local_path_status=not a Git repository root: <TMP>/work/plain
 --- stderr
 
 ## repository path that is not a Git root (--json)
@@ -266,7 +261,6 @@ exit: 0
 --- stdout
 {
   "description": "Beta library.",
-  "key": "BET",
   "system": "beta",
   "tags": [
     "library"

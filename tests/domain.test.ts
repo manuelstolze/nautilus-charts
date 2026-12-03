@@ -107,45 +107,35 @@ describe("validation", () => {
     ]));
   });
 
-  test("does not require ticket keys to be unique or different from repository keys", () => {
+  test("does not require ticket keys to be unique", () => {
     const { errors } = validateCatalog(snapshot([
       entry("system", "alpha", { description: "Alpha system.", "ticket-key": "ABC" }),
       entry("system", "beta", { description: "Beta system.", "ticket-key": "ABC" }),
       entry("repository", "alpha-app", { description: "Alpha app.", system: "alpha", "ticket-key": "ABC" }),
-      entry("repository", "key-owner", { description: "Key owner.", key: "XYZ" }),
       entry("repository", "ticket-owner", { description: "Ticket owner.", "ticket-key": "XYZ" }),
     ]), NO_FACTS);
     assert.deepEqual(errors, []);
   });
 
-  test("checks IDs, keys, and duplicate keys", () => {
+  test("checks IDs and rejects key as an unknown field", () => {
     const { errors } = validateCatalog(snapshot([
       entry("repository", "Bad_ID", { description: "Bad ID." }),
-      entry("repository", "first", { description: "First.", key: "NBR" }),
-      entry("repository", "second", { description: "Second.", key: "NBR" }),
-      entry("repository", "lower", { description: "Lower.", key: "nb" }),
-      entry("repository", "number", { description: "Number.", key: 12 }),
+      entry("repository", "first", { description: "First.", key: "ABC" }),
       entry("system", "with-key", { description: "System key.", key: "SYS" }),
     ]), NO_FACTS);
-    const form = "key must be 3–5 characters: an uppercase letter, then uppercase letters or digits";
     assert.deepEqual(errors, [
       'repository Bad_ID: ID "Bad_ID" is not lowercase kebab-case',
-      'repository second: duplicate key "NBR"; also used by repository first',
-      `repository lower: ${form}`,
-      `repository number: ${form}`,
+      "repository first: unknown field(s): key",
       "system with-key: unknown field(s): key",
     ]);
   });
 
-  test("accepts repository keys of 3 to 5 characters and rejects others", () => {
-    const accepted = ["NBR", "N2X", "NBRI", "NBRID"];
-    const rejected = ["NB", "NBRIDG"];
+  test("accepts two repositories without keys", () => {
     const { errors } = validateCatalog(snapshot([
-      ...accepted.map((key) => entry("repository", `key-${key.toLowerCase()}`, { description: "Key.", key })),
-      ...rejected.map((key) => entry("repository", `key-${key.toLowerCase()}`, { description: "Key.", key })),
+      entry("repository", "first", { description: "First." }),
+      entry("repository", "second", { description: "Second." }),
     ]), NO_FACTS);
-    const form = "key must be 3–5 characters: an uppercase letter, then uppercase letters or digits";
-    assert.deepEqual(errors, rejected.map((key) => `repository key-${key.toLowerCase()}: ${form}`));
+    assert.deepEqual(errors, []);
   });
 
   test("checks unknown and missing fields, statuses, and tags", () => {
@@ -308,20 +298,19 @@ describe("entry updates", () => {
     assert.deepEqual(current.tags, ["utility"]);
   });
 
-  test("validates an entry without treating its own ID or key as a duplicate", () => {
+  test("validates an entry without treating its own ID as a duplicate", () => {
     const entries = [
-      entry("repository", "alpha-app", { description: "Alpha.", key: "ALP" }),
-      entry("repository", "beta-lib", { description: "Beta.", key: "BET" }),
+      entry("repository", "alpha-app", { description: "Alpha." }),
+      entry("repository", "beta-lib", { description: "Beta." }),
     ];
     const index = new CatalogIndex(snapshot(entries));
-    const merged = entry("repository", "beta-lib", { description: "Updated beta.", key: "BET" });
+    const merged = entry("repository", "beta-lib", { description: "Updated beta." });
     const maps = validationMaps(index, "beta-lib");
-    assert.deepEqual(validateEntryData(index, merged, maps.seen, maps.keys), { errors: [], warnings: [] });
+    assert.deepEqual(validateEntryData(index, merged, maps.seen), { errors: [], warnings: [] });
 
-    const conflicting = entry("repository", "beta-lib", { description: "Updated beta.", key: "ALP" });
-    const conflictMaps = validationMaps(index, "beta-lib");
-    assert.deepEqual(validateEntryData(index, conflicting, conflictMaps.seen, conflictMaps.keys).errors, [
-      'repository beta-lib: duplicate key "ALP"; also used by repository alpha-app',
+    const keyed = entry("repository", "beta-lib", { description: "Updated beta.", key: "ABC" });
+    assert.deepEqual(validateEntryData(index, keyed, validationMaps(index, "beta-lib").seen).errors, [
+      "repository beta-lib: unknown field(s): key",
     ]);
   });
 });

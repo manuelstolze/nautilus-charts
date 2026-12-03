@@ -86,7 +86,7 @@ export function set(ports: Ports, options: SetOptions): SetResult {
   for (const tag of newTags) Object.defineProperty(effectiveTags, tag.name, { value: tag.description, enumerable: true, writable: true });
   const effectiveIndex = new CatalogIndex({ ...index.snapshot, tags: effectiveTags });
   const maps = validationMaps(index, options.id);
-  const finding = validateEntryData(effectiveIndex, { ...current, data: merged.data }, maps.seen, maps.keys);
+  const finding = validateEntryData(effectiveIndex, { ...current, data: merged.data }, maps.seen);
   if (finding.errors.length) return failure(finding.errors, "invalid-entry", finding.warnings);
 
   const localPathUnchanged = localPath === undefined || index.snapshot.localPaths?.[options.id] === localPath;

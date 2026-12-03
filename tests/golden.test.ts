@@ -56,11 +56,11 @@ function makeFixture(): Fixture {
   write(
     root,
     "repositories/alpha-app.toml",
-    'name = "Alpha App"\ndescription = "Alpha application."\nkey = "ALP"\nsystem = "alpha"\n' +
+    'name = "Alpha App"\ndescription = "Alpha application."\nsystem = "alpha"\n' +
       'owner = "Team Alpha"\ntags = ["utility"]\nremote = "https://example.com/shop/alpha-app.git"\n' +
       'default-branch = "main"\ndepends-on = [{ id = "beta-lib", via = "npm" }, { id = "stripe", via = "API" }]\n',
   );
-  write(root, "repositories/beta-lib.toml", 'description = "Beta library."\nkey = "BET"\nsystem = "beta"\ntags = ["library"]\n');
+  write(root, "repositories/beta-lib.toml", 'description = "Beta library."\nsystem = "beta"\ntags = ["library"]\n');
   write(
     root,
     "repositories/gamma-app.toml",
@@ -81,7 +81,6 @@ const CASES: Record<string, Case[]> = {
     { name: "all entries", argv: fixed("find") },
     { name: "text", argv: fixed("find", "alpha") },
     { name: "text without match", argv: fixed("find", "nothing-matches") },
-    { name: "key text", argv: fixed("find", "ALP") },
     { name: "system filter", argv: fixed("find", "--system", "alpha") },
     { name: "tag filter", argv: fixed("find", "--tag", "library") },
     { name: "status filter", argv: fixed("find", "--status", "deprecated") },
@@ -161,8 +160,7 @@ const CASES: Record<string, Case[]> = {
         write(root, "externals/no-description.toml", 'provider = 4\nkind = false\n');
         write(root, "repositories/Bad_ID.toml", 'description = "Bad ID."\n');
         write(root, "repositories/stripe.toml", 'description = "Duplicate ID across types."\n');
-        write(root, "repositories/dup-key.toml", 'description = "Duplicate key."\nkey = "ALP"\n');
-        write(root, "repositories/bad-key.toml", 'description = "Bad key."\nkey = "alp"\n');
+        write(root, "repositories/keyed.toml", 'description = "Keyed."\nkey = "ABC"\n');
         write(
           root,
           "repositories/messy.toml",
@@ -219,7 +217,6 @@ const CASES: Record<string, Case[]> = {
           "depends-on": [{ id: "beta-lib", via: "npm package" }, { id: "stripe" }],
           tags: ["library", "utility"],
           system: "alpha",
-          key: "NEW",
           remote: "https://example.com/shop/new-repo.git",
           description: "A new repository.",
           "default-branch": "main",
@@ -248,7 +245,7 @@ const CASES: Record<string, Case[]> = {
       name: "invalid input",
       argv: fixed(
         "add", "repository", "bad-input", "--data",
-        '{"description":"Bad.","key":"ALP","status":"paused","tags":["unknown"],"extra":1,"depends-on":[{"id":"alpha"},{"id":"old-api"}]}',
+        '{"description":"Bad.","key":"ABC","status":"paused","tags":["unknown"],"extra":1,"depends-on":[{"id":"alpha"},{"id":"old-api"}]}',
       ),
       files: ["repositories/bad-input.toml"],
     },
@@ -321,8 +318,8 @@ const CASES: Record<string, Case[]> = {
       files: ["repositories/alpha-app.toml"],
     },
     {
-      name: "refused key change",
-      argv: fixed("set", "alpha-app", "--data", '{"key":"NEW"}'),
+      name: "unknown key field",
+      argv: fixed("set", "alpha-app", "--data", '{"key":"ABC"}'),
       files: ["repositories/alpha-app.toml"],
     },
     {

@@ -37,7 +37,7 @@ function catalog(localPaths: Record<string, string> | null = { "alpha-app": "/wo
   const store = new MemoryStore({
     entries: [
       { kind: "system", id: "alpha", data: { description: "Alpha system." } },
-      { kind: "repository", id: "alpha-app", data: { description: "Alpha application.", system: "alpha", key: "ALP" } },
+      { kind: "repository", id: "alpha-app", data: { description: "Alpha application.", system: "alpha" } },
       { kind: "external", id: "stripe", data: { description: "Payment service." } },
     ],
     tags: { utility: "Shared tools." },
@@ -431,9 +431,9 @@ describe("add use case", () => {
 
   test("rejects invalid input before writing", () => {
     const ports = catalog();
-    const result = add(ports, { kind: "repository", id: "bad", data: { description: "Bad.", key: "ALP", tags: ["unknown"] } });
+    const result = add(ports, { kind: "repository", id: "bad", data: { description: "Bad.", key: "ABC", tags: ["unknown"] } });
     assert.deepEqual(details(failed(result, "invalid-entry")).errors, [
-      'repository bad: duplicate key "ALP"; also used by repository alpha-app',
+      "repository bad: unknown field(s): key",
       'repository bad: tag "unknown" is not defined in the tag list',
     ]);
     assert.equal(ports.store.files.size, 0);
@@ -570,25 +570,15 @@ describe("set use case", () => {
     assert.deepEqual(store.localPaths, original);
   });
 
-  test("protects an existing key and allows a deliberate replacement", () => {
+  test("rejects key as an unknown field and keeps the store unchanged", () => {
     const ports = catalog();
-    const same = set(ports, { id: "alpha-app", data: { key: "ALP" } });
-    assert.ok(same.ok);
-    assert.deepEqual(same.changed, []);
-
-    const refused = set(ports, { id: "alpha-app", data: { key: "BET" } });
+    const entriesBefore = structuredClone(ports.store.entries);
+    const refused = set(ports, { id: "alpha-app", data: { key: "ABC" } });
     assert.deepEqual(details(failed(refused, "invalid-entry")).errors, [
-      "repository alpha-app: changing an existing key requires --replace-key",
+      "repository alpha-app: unknown field(s): key",
     ]);
-    assert.equal(ports.store.entries.find((entry) => entry.id === "alpha-app")?.data.key, "ALP");
-
-    const missingKey = set(ports, { id: "alpha-app", data: { description: "Updated." }, replaceKey: true });
-    assert.equal(failed(missingKey, "usage").message, "--replace-key requires key in --data");
-
-    const replaced = set(ports, { id: "alpha-app", data: { key: "BET" }, replaceKey: true });
-    assert.ok(replaced.ok);
-    assert.deepEqual(replaced.changed, ["key"]);
-    assert.equal(ports.store.entries.find((entry) => entry.id === "alpha-app")?.data.key, "BET");
+    assert.deepEqual(ports.store.entries, entriesBefore);
+    assert.equal(ports.store.files.size, 0);
   });
 
   test("rejects invalid merged data without changing the store", () => {
@@ -604,7 +594,7 @@ describe("set use case", () => {
       { data: { tags: ["missing"] }, expected: 'repository beta-lib: tag "missing" is not defined in the tag list' },
       { data: { system: "missing" }, expected: 'repository beta-lib: system "missing" does not name a system' },
       { data: { "depends-on": [{ id: "missing" }] }, expected: 'repository beta-lib: depends-on[0] ID "missing" does not exist in any registered catalog' },
-      { data: { key: "ALP" }, replaceKey: true, expected: 'repository beta-lib: duplicate key "ALP"; also used by repository alpha-app' },
+      { data: { key: "ABC" }, expected: "repository beta-lib: unknown field(s): key" },
     ];
     for (const item of cases) {
       const entriesBefore = structuredClone(ports.store.entries);
@@ -654,24 +644,10 @@ describe("set use case", () => {
     const ports = catalog();
     const result = set(ports, {
       id: "alpha-app",
-      data: { description: "Alpha application.", key: "ALP", system: "alpha" },
+      data: { description: "Alpha application.", system: "alpha" },
     });
     assert.ok(result.ok);
     assert.deepEqual(result.changed, []);
     assert.equal(ports.store.files.size, 0);
-  });
-
-  test("adds a key to a repository that does not have one", () => {
-    const ports = catalog();
-    ports.store.entries.push({
-      kind: "repository",
-      id: "beta-lib",
-      data: { description: "Beta library." },
-      file: "repositories/beta-lib.toml",
-    });
-    const result = set(ports, { id: "beta-lib", data: { key: "BET" } });
-    assert.ok(result.ok);
-    assert.deepEqual(result.changed, ["key"]);
-    assert.equal(ports.store.entries.find((entry) => entry.id === "beta-lib")?.data.key, "BET");
   });
 });
