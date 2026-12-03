@@ -494,6 +494,20 @@ describe("catalog validation", () => {
     );
   });
 
+  test("shows and finds repositories without a key in JSON or text", () => {
+    const shown = capture(() => main(["show", "alpha-app", "--json"], root));
+    assert.equal(shown.result, 0);
+    assert.equal("key" in JSON.parse(shown.output.join("\n")), false);
+    assert.doesNotMatch(capture(() => main(["show", "alpha-app"], root)).output.join("\n"), /(^| )key=/);
+
+    const found = capture(() => main(["find", "alpha-app", "--json"], root));
+    assert.equal(found.result, 0);
+    const entries = JSON.parse(found.output.join("\n")).entries as Array<Record<string, unknown>>;
+    assert.ok(entries.some((entry) => entry.id === "alpha-app"));
+    for (const entry of entries) assert.equal("key" in entry, false, String(entry.id));
+    assert.doesNotMatch(capture(() => main(["find", "alpha-app"], root)).output.join("\n"), /(^| )key=/);
+  });
+
   test("shows resolved ticket keys in JSON for repositories only", () => {
     write("systems/alpha.toml", 'description = "Alpha system."\nticket-key = "ABC"\n');
     write("repositories/alpha-app.toml", 'description = "Alpha application."\nsystem = "alpha"\nticket-key = "XYZ"\n');

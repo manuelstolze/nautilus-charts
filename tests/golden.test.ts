@@ -400,6 +400,9 @@ describe("golden output", () => {
   for (const [group, cases] of Object.entries(CASES)) {
     test(group, () => {
       const actual = cases.flatMap((item) => [run(item, false), run(item, true)]).join("\n\n") + "\n";
+      if (group === "show" || group === "find") {
+        assert.doesNotMatch(actual, /(^| )key=|"key":/m, group);
+      }
       const path = join(GOLDEN_DIR, `${group}.txt`);
       if (UPDATE) {
         mkdirSync(GOLDEN_DIR, { recursive: true });

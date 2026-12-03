@@ -573,7 +573,6 @@ export function renderShow(json: boolean, result: EntryResult): number {
   for (const key of [
     "name",
     "description",
-    "key",
     "ticket-key",
     "system",
     "status",
