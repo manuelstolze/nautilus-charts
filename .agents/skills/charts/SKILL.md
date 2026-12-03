@@ -77,8 +77,7 @@ Use a local code-repository path only when `local_path_status` is `ok`. A path f
 1. Use `find` and `show` to identify the entry and confirm its type.
 2. Pass only the fields the owner requested as a partial JSON object to `charts set <id> --catalog <name>`. Do not include `id` or JSON `null`. Keep all other fields and dependency links unchanged.
 3. Use `--local-path` only when the owner requests a path change. Ask the owner before recording a code-repository remote.
-4. Ask before using `--replace-key`. Do not change a Repository key that another module uses.
-5. Check the command result. Charts validates the catalog, commits the selected entry and any new tags, and syncs only the selected catalog. A failed remote sync warns and keeps local data.
+4. Check the command result. Charts validates the catalog, commits the selected entry and any new tags, and syncs only the selected catalog. A failed remote sync warns and keeps local data.
 
 ## Sync rules
 

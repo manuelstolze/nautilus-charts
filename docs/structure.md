@@ -14,6 +14,7 @@ nautilus-charts/
 ├── templates/                # Charts-owned entry templates
 ├── bin/charts.js             # the charts command: Node check, then scripts/charts.ts
 ├── scripts/charts.ts         # composition root
+├── scripts/remove-keys.ts    # one-time cleanup of leftover key lines
 ├── scripts/tag-version.mjs   # tags v<version>; run by .github/workflows/
 ├── src/
 │   ├── domain/               # catalog rules, no I/O
@@ -72,8 +73,7 @@ description = "Storefront, checkout, and the libraries they share."
 | --- | --- | --- |
 | `name` | no | Display name when it differs from the ID. |
 | `description` | yes | Short purpose. |
-| `key` | no | Short uppercase code that starts the IDs of changes to this repository, for example `NBR`. 3–5 characters: an uppercase letter, then uppercase letters or digits. Use 3 characters; use 4 or 5 only when no fitting 3-character key is free. Unique across repositories. Do not change it once used. |
-| `ticket-key` | no | Ticket key used by this Repository. 2–10 characters: an uppercase letter, then uppercase letters or digits. It is not unique and may equal a Repository's `key`. |
+| `ticket-key` | no | Ticket key used by this Repository. 2–10 characters: an uppercase letter, then uppercase letters or digits. It is not unique. |
 | `system` | no | ID of the system it belongs to. Omitted for independent repositories. |
 | `status` | no | See [Status](#status). Default `active`. |
 | `owner` | no | The repository owner: the responsible team or person, as free text. |
@@ -99,7 +99,7 @@ From this entry, Charts derives that system `billing` depends on system `shop`.
 
 ### Ticket keys
 
-A ticket key identifies a project in an external ticket tracker. It uses 2–10 characters: an uppercase letter, then uppercase letters or digits. It is not unique. Several Systems and Repositories may share one, and it may equal a Repository's `key`.
+A ticket key identifies a project in an external ticket tracker. It uses 2–10 characters: an uppercase letter, then uppercase letters or digits. It is not unique. Several Systems and Repositories may share one.
 
 For a Repository, Charts resolves its own `ticket-key` first. If it has none, Charts uses the `ticket-key` of the System it names, when that System exists and sets one. Otherwise, no ticket key resolves. Charts checks only the form. It does not check the tracker.
 
@@ -176,7 +176,7 @@ The `charts` command, `bin/charts.js`, is the entry point. It is plain JavaScrip
 | `rdeps <id> --catalog <name>` | Show entries that depend on the target. |
 | `check --catalog <name>` | Validate one catalog and its links to registered catalogs. |
 | `add <system|repository|external> <id> --catalog <name> --data '<JSON>' [--local-path <path>] [--new-tag <name>=<description>]... [--json]` | Create an entry, check it, commit the entry and new tags, and sync only the selected catalog. |
-| `set <id> --catalog <name> [--data '<JSON>'] [--local-path <path>] [--new-tag <name>=<description>]... [--replace-key] [--json]` | Update an entry, check it, commit the entry and new tags, and sync only the selected catalog. |
+| `set <id> --catalog <name> [--data '<JSON>'] [--local-path <path>] [--new-tag <name>=<description>]... [--json]` | Update an entry, check it, commit the entry and new tags, and sync only the selected catalog. |
 | `catalog list [--json]` | List registered catalogs, including their local paths and remotes. |
 | `catalog create <name> --path <folder> --remote <url>` | Make and register an empty catalog with one remote. |
 | `catalog clone <name> --path <folder> --remote <url>` | Clone and register a catalog. |
@@ -192,7 +192,6 @@ For Repository `show --json`, Charts adds `resolved_ticket_key` and `ticket_key_
 
 - Files that are not valid TOML or have unknown or missing fields.
 - IDs that are not kebab-case or that repeat across entry types or registered catalogs.
-- Repository keys with an invalid form or used by more than one repository.
 - `ticket-key` values that do not match the stated form, with the entry label and rule.
 - `system` and `depends-on` IDs that name no entry, and repositories that depend on themselves.
 - Tags missing from the selected catalog's `tags.toml` and invalid status values.
@@ -235,7 +234,7 @@ The version in `package.json` is the version of this contract. [CONTRIBUTING.md]
 
 ## Adding entries
 
-Pass the entry type and explicit ID as positional values. Pass a JSON object with `--data`. JSON is a text format for structured data. The object contains the fields listed above, but not `id`. `description` is required. Unknown fields and values that fail the catalog rules are rejected. Charts does not generate IDs or repository keys.
+Pass the entry type and explicit ID as positional values. Pass a JSON object with `--data`. JSON is a text format for structured data. The object contains the fields listed above, but not `id`. `description` is required. Unknown fields and values that fail the catalog rules are rejected. Charts does not generate IDs.
 
 For example, add an entry to the selected catalog:
 
@@ -262,9 +261,20 @@ Charts changes only the lines of the named fields. It keeps comments, blank line
 
 Use `--local-path` only for a Repository. Charts applies the same safe mapping rules as `add` and checks the updated path against the entry's remote. Use `--new-tag <name>=<description>` only for a Repository. The tag must be new, and its name must appear in the `tags` value passed through `--data`. Charts commits new tags in the selected catalog.
 
-A repository key may be added when missing. Do not change a key that another module uses. Changing an existing key requires `--replace-key`; first check that the key is not in use, then ask the catalog owner before using the option. Charts does not check other modules for key use.
+Use hand edits only to rename an ID or remove an entry. When renaming an ID, rename the file and update every reference, including `system`, `depends-on`, and the matching entry in the machine-local path map. When removing an entry, check its dependents first and change only the approved entry and references. Removing an entry never deletes the repository or its files. Commit the edit in the catalog repository, then run `charts catalog sync <name>`. Charts refuses the next `add` or `set` while entry files have uncommitted changes.
 
-Use hand edits only to rename an ID or remove an entry. When renaming an ID, rename the file and update every reference, including `system`, `depends-on`, and the matching key in the machine-local path map. When removing an entry, check its dependents first and change only the approved entry and references. Removing an entry never deletes the repository or its files. Commit the edit in the catalog repository, then run `charts catalog sync <name>`. Charts refuses the next `add` or `set` while entry files have uncommitted changes.
+## Removing leftover repository keys
+
+Repository keys live in the Logbook ([ADR 0003](adr/0003-repository-keys-live-in-the-logbook.md)). Charts rejects a `key` field as unknown, so a catalog that still has `key` lines fails `check` until they are removed. The one-time script `scripts/remove-keys.ts` removes them:
+
+```bash
+npm run remove-keys -- --catalog <name>          # dry run: lists the entries
+npm run remove-keys -- --catalog <name> --apply  # removes the lines and commits
+```
+
+The dry run prints `remove key <KEY> from <id>` for each Repository with a `key` line and changes nothing. With `--apply`, the script removes exactly those lines and keeps comments, blank lines, and every other field. It then validates the catalog, commits once in the catalog repository, and syncs that catalog, like other writes. If validation fails, it restores the files and commits nothing. A catalog without `key` lines is left unchanged. The script is not a `charts` command and does not appear in `describe`.
+
+Run `--apply` only after NBR-0113's migration has copied the keys into the Logbook; `logbook key list` shows them. Keys that exist only in Charts are lost otherwise. Installing this version before the cleanup makes `check` fail on every catalog that still has `key` lines.
 
 ## Catalog data
 
