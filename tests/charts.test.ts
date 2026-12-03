@@ -1484,6 +1484,15 @@ describe("charts set", () => {
     assert.equal(readFileSync(join(root, "tags.toml"), "utf8"), "external tag change\n");
   });
 
+  test("rejects key with an unknown-field error and keeps the entry file", () => {
+    const file = join(root, "repositories/alpha-app.toml");
+    const before = readFileSync(file, "utf8");
+    const result = update("alpha-app", { key: "ABC" }, ["--json"]);
+    assert.equal(result.result, 3);
+    assert.ok(JSON.parse(result.output.join("\\n")).error.details.errors.includes("repository alpha-app: unknown field(s): key"));
+    assert.equal(readFileSync(file, "utf8"), before);
+  });
+
   test("reports no change and returns JSON usage errors", () => {
     const noChange = update("alpha-app", { description: "Alpha application." });
     assert.equal(noChange.result, 0);
@@ -1498,9 +1507,12 @@ describe("charts set", () => {
     const missingId = capture(() => main(["set", "--json"], root));
     assert.equal(missingId.result, 1);
     assert.equal(JSON.parse(missingId.output.join("\\n")).error.code, "usage");
-    const missingKey = capture(() => main(["set", "alpha-app", "--data", "{}", "--replace-key", "--json"], root));
-    assert.equal(missingKey.result, 1);
-    assert.ok(JSON.parse(missingKey.output.join("\\n")).error.message.includes("requires key"));
+    const replaceKey = capture(() => main(["set", "alpha-app", "--data", "{}", "--replace-key", "--json"], root));
+    assert.equal(replaceKey.result, 1);
+    assert.deepEqual(
+      [JSON.parse(replaceKey.output.join("\\n")).error.code, JSON.parse(replaceKey.output.join("\\n")).error.message],
+      ["usage", "unknown option: --replace-key"],
+    );
     const repeated = capture(() => main(["set", "alpha-app", "--data", "{}", "--data", "{}", "--json"], root));
     assert.equal(repeated.result, 1);
     assert.ok(JSON.parse(repeated.output.join("\\n")).error.message.includes("used only once"));

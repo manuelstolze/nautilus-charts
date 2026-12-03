@@ -92,6 +92,16 @@ describe("describe", () => {
     }
   });
 
+  test("does not list --replace-key for set", () => {
+    const { commands } = JSON.parse(run(["describe", "--json"]).stdout) as {
+      commands: Array<{ name: string; usage: string; options: { properties: Record<string, unknown> } }>;
+    };
+    const set = commands.find((command) => command.name === "set");
+    assert.ok(set);
+    assert.doesNotMatch(set.usage, /replace-key/);
+    assert.equal("replace-key" in set.options.properties, false);
+  });
+
   test("refuses arguments", () => {
     const result = run(["describe", "extra", "--json"]);
     assert.equal(result.status, 1);

@@ -262,7 +262,6 @@ export function main(argv = process.argv.slice(2), root = ROOT, registryPath?: s
           data: options.data,
           localPath: options.localPath,
           newTags: options.newTags,
-          replaceKey: options.replaceKey,
         }));
       case "check":
         return renderCheck(options.json, check(ports));
