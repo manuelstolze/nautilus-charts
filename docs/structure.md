@@ -72,7 +72,7 @@ description = "Storefront, checkout, and the libraries they share."
 | --- | --- | --- |
 | `name` | no | Display name when it differs from the ID. |
 | `description` | yes | Short purpose. |
-| `key` | no | Short uppercase code that starts the IDs of changes to this repository, for example `NBR`. 2–5 characters: an uppercase letter, then uppercase letters or digits. Unique across repositories. Do not change it once used. |
+| `key` | no | Short uppercase code that starts the IDs of changes to this repository, for example `NBR`. 3–5 characters: an uppercase letter, then uppercase letters or digits. Use 3 characters; use 4 or 5 only when no fitting 3-character key is free. Unique across repositories. Do not change it once used. |
 | `ticket-key` | no | Ticket key used by this Repository. 2–10 characters: an uppercase letter, then uppercase letters or digits. It is not unique and may equal a Repository's `key`. |
 | `system` | no | ID of the system it belongs to. Omitted for independent repositories. |
 | `status` | no | See [Status](#status). Default `active`. |

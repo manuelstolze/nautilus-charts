@@ -127,7 +127,7 @@ export function validateEntryData(
   if (entry.kind !== "repository") return { errors, warnings };
   const key = entry.data.key;
   if (key !== undefined && (!isString(key) || !KEY_PATTERN.test(key))) {
-    errors.push(`${label}: key must be 2–5 characters: an uppercase letter, then uppercase letters or digits`);
+    errors.push(`${label}: key must be 3–5 characters: an uppercase letter, then uppercase letters or digits`);
   } else if (isString(key)) {
     const priorKey = keys.get(key);
     if (priorKey) errors.push(`${label}: duplicate key ${JSON.stringify(key)}; also used by ${priorKey.kind} ${priorKey.id}`);

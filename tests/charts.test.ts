@@ -533,10 +533,14 @@ describe("catalog validation", () => {
   });
 
   test("checks repository key form, type, uniqueness, and entry type", () => {
-    const form = "key must be 2–5 characters: an uppercase letter, then uppercase letters or digits";
+    const form = "key must be 3–5 characters: an uppercase letter, then uppercase letters or digits";
     write("repositories/lower-key.toml", 'description = "Lowercase key."\nkey = "nb"\n');
     write("repositories/short-key.toml", 'description = "Short key."\nkey = "N"\n');
     write("repositories/long-key.toml", 'description = "Long key."\nkey = "NBRIDGE"\n');
+    write("repositories/two-key.toml", 'description = "Two-character key."\nkey = "NB"\n');
+    write("repositories/six-key.toml", 'description = "Six-character key."\nkey = "NBRIDG"\n');
+    write("repositories/four-key.toml", 'description = "Four-character key."\nkey = "NBRI"\n');
+    write("repositories/five-key.toml", 'description = "Five-character key."\nkey = "NBRID"\n');
     write("repositories/digit-key.toml", 'description = "Digit first."\nkey = "1NB"\n');
     write("repositories/number-key.toml", 'description = "Number key."\nkey = 12\n');
     write("repositories/first-key.toml", 'description = "First key."\nkey = "NBR"\n');
@@ -544,8 +548,11 @@ describe("catalog validation", () => {
     write("systems/system-key.toml", 'description = "System key."\nkey = "SYS"\n');
     const { errors } = validateCatalog({ store: new TomlStore(root, chartsRoot), git: new GitCli(root) });
 
-    for (const id of ["lower-key", "short-key", "long-key", "digit-key", "number-key"]) {
+    for (const id of ["lower-key", "short-key", "long-key", "two-key", "six-key", "digit-key", "number-key"]) {
       assert.deepEqual(errors.filter((error) => error.startsWith(`repository ${id}:`)), [`repository ${id}: ${form}`]);
+    }
+    for (const id of ["four-key", "five-key"]) {
+      assert.deepEqual(errors.filter((error) => error.startsWith(`repository ${id}:`)), []);
     }
     assert.deepEqual(
       errors.filter((error) => error.includes("duplicate key")),
