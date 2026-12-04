@@ -232,6 +232,8 @@ const CASES: Record<string, Case[]> = {
           remote: "https://example.com/shop/new-repo.git",
           description: "A new repository.",
           "default-branch": "main",
+          "install-command": "npm ci",
+          "check-command": "npm run check",
         }),
         "--local-path", join(work, "new-repo"),
       ],
@@ -325,6 +327,14 @@ const CASES: Record<string, Case[]> = {
       files: ["repositories/alpha-app.toml"],
     },
     {
+      name: "set repository setup commands",
+      argv: fixed(
+        "set", "alpha-app", "--data",
+        '{"install-command":"npm ci","check-command":"npm run check"}',
+      ),
+      files: ["repositories/alpha-app.toml"],
+    },
+    {
       name: "no change",
       argv: fixed("set", "alpha-app", "--data", '{"description":"Alpha application."}'),
       files: ["repositories/alpha-app.toml"],
@@ -409,6 +419,18 @@ function run(item: Case, json: boolean): string {
 }
 
 describe("golden output", () => {
+  test("repository template lists optional setup commands in field order", () => {
+    const template = readFileSync(join(REPO_ROOT, "templates/repository.toml"), "utf8");
+    assert.match(template, /^# Charts stores these commands but never runs them\.$/m);
+    assert.match(template, /^# install-command = "npm ci"$/m);
+    assert.match(template, /^# check-command = "npm run check"$/m);
+    const defaultBranch = template.indexOf('# default-branch = "main"');
+    const installCommand = template.indexOf('# install-command = "npm ci"');
+    const checkCommand = template.indexOf('# check-command = "npm run check"');
+    const dependencies = template.indexOf("# depends-on = [");
+    assert.ok(defaultBranch < installCommand && installCommand < checkCommand && checkCommand < dependencies);
+  });
+
   for (const [group, cases] of Object.entries(CASES)) {
     test(group, () => {
       const actual = cases.flatMap((item) => [run(item, false), run(item, true)]).join("\n\n") + "\n";

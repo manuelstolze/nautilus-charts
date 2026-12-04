@@ -43,6 +43,56 @@ remote = "https://example.com/shop/alpha-app.git"
 default-branch = "main"
 depends-on = [{ id = "beta-lib", via = "npm" }, { id = "stripe", via = "API" }]
 
+## set repository setup commands
+$ charts "set" "alpha-app" "--data" "{\"install-command\":\"npm ci\",\"check-command\":\"npm run check\"}" "--catalog" "nautilus"
+exit: 0
+--- stdout
+Updated repository alpha-app; changed fields: install-command, check-command; validation ok
+--- stderr
+--- file repositories/alpha-app.toml
+name = "Alpha App"
+description = "Alpha application."
+system = "alpha"
+owner = "Team Alpha"
+tags = ["utility"]
+remote = "https://example.com/shop/alpha-app.git"
+default-branch = "main"
+install-command = "npm ci"
+check-command = "npm run check"
+depends-on = [{ id = "beta-lib", via = "npm" }, { id = "stripe", via = "API" }]
+
+## set repository setup commands (--json)
+$ charts "set" "alpha-app" "--data" "{\"install-command\":\"npm ci\",\"check-command\":\"npm run check\"}" "--catalog" "nautilus" "--json"
+exit: 0
+--- stdout
+{
+  "ok": true,
+  "type": "repository",
+  "id": "alpha-app",
+  "changed": [
+    "install-command",
+    "check-command"
+  ],
+  "new_tags": [],
+  "validation": {
+    "ok": true,
+    "errors": [],
+    "warnings": []
+  }
+}
+--- stderr
+--- file repositories/alpha-app.toml
+name = "Alpha App"
+description = "Alpha application."
+system = "alpha"
+owner = "Team Alpha"
+tags = ["utility"]
+remote = "https://example.com/shop/alpha-app.git"
+default-branch = "main"
+install-command = "npm ci"
+check-command = "npm run check"
+depends-on = [{ id = "beta-lib", via = "npm" }, { id = "stripe", via = "API" }]
+
 ## no change
 $ charts "set" "alpha-app" "--data" "{\"description\":\"Alpha application.\"}" "--catalog" "nautilus"
 exit: 0

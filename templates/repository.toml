@@ -7,6 +7,9 @@ description = "Short purpose of this repository."
 # tags = ["utility"]
 # remote = "ssh://git@example.com/group/repository.git"
 # default-branch = "main"
+# Charts stores these commands but never runs them.
+# install-command = "npm ci"
+# check-command = "npm run check"
 # Only entries this repository uses in order to work. Mentioning an ID is not a dependency.
 # depends-on = [
 #   { id = "dependency-id", via = "REST" },
