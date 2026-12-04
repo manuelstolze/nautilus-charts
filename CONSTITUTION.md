@@ -1,20 +1,26 @@
 <!--
 Sync Impact Report
 
-2.0.1 (2026-12-02)
-- Version: 2.0.0 → 2.0.1
-- Changed rules: I no longer describes entries in the Charts source
-  repository, which stores none since ADR 0002; Governance names the module
-  owner as the approver. Both are clarifications with no change in meaning.
-- Affected guidance: GLOSSARY.md.
+2.1.0 (2026-12-04)
+- Version: 2.0.1 → 2.1.0
+- Changed rules: VII added. Every change follows docs/conventions.md, the
+  shared skill layout and command-line contract, and a change that
+  departs from it changes that document first, in the Bridge
+  (nautilus-bridge ADR 0039). The preamble keeps CONTRIBUTING.md for the
+  other conventions, such as branch names, commit messages, and checks,
+  and points to rule VII for the shared conventions. No other rule
+  changes. Module-owner approval came through the change owner's
+  approval of the NCH-0026 specification.
+- Affected guidance: docs/constitution-history.md, docs/conventions.md,
+  CONTRIBUTING.md, docs/structure.md, and package.json.
 - Open follow-up: none.
 -->
 
 # nautilus-charts Constitution
 
-Version 2.0.1
+Version 2.1.0
 
-These are the mandatory rules for Charts. They bind every change to this repository and every agent that runs its skills. Other guidance in this repository links to these rules instead of repeating them. Conventions, such as branch names, commit messages, and checks, are in [CONTRIBUTING.md](CONTRIBUTING.md).
+These are the mandatory rules for Charts. They bind every change to this repository and every agent that runs its skills. Other guidance in this repository links to these rules instead of repeating them. Other conventions, such as branch names, commit messages, and checks, are in [CONTRIBUTING.md](CONTRIBUTING.md). The shared skill layout and command-line contract are in the shared conventions that [rule VII](#vii-every-change-follows-the-shared-conventions) binds every change to.
 
 ## Rules
 
@@ -59,6 +65,10 @@ Other modules reach Charts's data only through its commands, with text in and ou
 ### VI. The core does no I/O
 
 Charts uses lean hexagonal architecture (ADR 0001). The core, in `src/domain/` and `src/commands/`, imports only other core files and does not use `console` or `process`. Files and Git are reached only through ports that the core defines, implemented by adapters in `src/adapters/`. The CLI adapter renders the data that use cases return; the core never writes output. Add a port only at a real boundary. `scripts/charts.ts` wires the adapters to the commands. A test enforces this rule.
+
+### VII. Every change follows the shared conventions
+
+Every change to this repository follows the [shared Nautilus conventions](docs/conventions.md): the skill layout and the command-line contract. A change that departs from them changes `docs/conventions.md` first, in the Bridge, and the other modules copy it unchanged in their own changes (nautilus-bridge ADR 0039). The conventions' content stays in that document; this rule holds only the obligation.
 
 ## Governance
 
