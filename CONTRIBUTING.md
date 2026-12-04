@@ -12,11 +12,21 @@ nautilus-charts is the system catalog of Nautilus. Read [the README](./README.md
 
 ## Shared conventions
 
-The skill layout and the command-line contract follow [the shared conventions](./docs/conventions.md), as [rule VII](./CONSTITUTION.md#vii-every-change-follows-the-shared-conventions) of the constitution requires. `docs/conventions.md` is a copy from the Bridge: change it in [nautilus-bridge](https://github.com/manuelstolze/nautilus-bridge/blob/main/docs/conventions.md) first, then copy it here unchanged in Charts' own change. All other rules are in this guide, aligned with the Bridge's branch, commit, version, tooling, repository-file, and check rules.
+The skill layout and the command-line contract follow [the shared conventions](./docs/conventions.md), as [rule VII](./CONSTITUTION.md#vii-every-change-follows-the-shared-conventions) of the constitution requires. Charts owns its copy of `docs/conventions.md`, as every module owns its own: a change to it may start in any module, and the same change follows in every other module's copy in that module's own change ([ADR 0004](./docs/adr/0004-module-documentation-is-self-contained.md)). All other rules are in this guide; every module's `CONTRIBUTING.md` aligns with its branch, commit, version, tooling, repository-file, and check rules.
 
 ## Tooling
 
-Charts uses the [shared Nautilus toolchain](https://github.com/manuelstolze/nautilus-bridge/blob/main/docs/overview.md#toolchain). All tooling is TypeScript that Node runs directly: `tsconfig.json` sets `erasableSyntaxOnly`, so the type check (`tsc --noEmit`) rejects, for example, enums and parameter properties, and tests use `node:test`. Add a runtime dependency only when the standard library is not enough, and commit `package-lock.json` with it. `bin/charts.js` is the `charts` command; it checks Node before it loads Charts, and the [README](./README.md#setup) shows how to link it into `~/.local/bin`.
+Charts uses the shared Nautilus toolchain:
+
+| Tool | Version |
+| --- | --- |
+| Node | `>=26` |
+| `typescript` | `^7.0.2` |
+| `@types/node` | `^26.6.6` |
+
+Every Nautilus module with a `package.json` declares at least these versions. A toolchain change may start in any module, and the same change follows in every other module, in that module's own change.
+
+All tooling is TypeScript that Node runs directly: `tsconfig.json` sets `erasableSyntaxOnly`, so the type check (`tsc --noEmit`) rejects, for example, enums and parameter properties, and tests use `node:test`. Add a runtime dependency only when the standard library is not enough, and commit `package-lock.json` with it. `bin/charts.js` is the `charts` command; it checks Node before it loads Charts, and the [README](./README.md#setup) shows how to link it into `~/.local/bin`.
 
 Keep production code under `src/`, the composition root in `scripts/`, and tests under `tests/`. [docs/structure.md](./docs/structure.md#code-structure) explains the code structure.
 
@@ -32,7 +42,7 @@ Every Nautilus module has these files at its root.
 | `CLAUDE.md` | A symbolic link to `AGENTS.md` |
 | `CONSTITUTION.md` | The module's mandatory rules, including the rule that binds every change to `docs/conventions.md` |
 | `GLOSSARY.md` | The module's terms |
-| `docs/conventions.md` | The [shared conventions](./docs/conventions.md), copied unchanged from the Bridge |
+| `docs/conventions.md` | The module's own copy of the [shared conventions](./docs/conventions.md) |
 | `LICENSE` | The MIT license |
 | `SECURITY.md` | The security policy |
 | `CODE_OF_CONDUCT.md` | The code of conduct |
@@ -55,13 +65,13 @@ After the merge, the [`tag-version` workflow](./.github/workflows/tag-version.ym
 
 ## Branches and merge requests
 
-Use a branch for changes that will be shared for review, in this format ([Bridge ADR 0016](https://github.com/manuelstolze/nautilus-bridge/blob/main/docs/adr/0016-commits-and-branches-use-the-ticket-as-their-scope.md)):
+Use a branch for changes that will be shared for review, in this format:
 
 ```text
 <type>/<scope>_<short-description>
 ```
 
-The type is one from the [type table](#commit-messages). The short description is lowercase and hyphen-separated.
+The type is one from the [type table](#commit-messages). The short description is lowercase and hyphen-separated. The scope is the ticket, not the repository key, because repositories can share a ticket project and checks that require a tracker ticket do not accept a repository key.
 
 For a recorded change, the scope is required. Choose it in this order:
 
@@ -127,7 +137,7 @@ Use Charts' templates in its `templates/` folder when adding entries. Catalogs d
 
 ## Skills
 
-Skills follow the [shared skill layout](./docs/conventions.md#skill-layout), which also holds the command that copies the engineering skills from the Bridge. Charts has not adopted `newspaper-code-structure` yet, so it copies the engineering skills without it.
+Charts owns its copy of the engineering skills in `.agents/skills/engineering/`; the [shared skill layout](./docs/conventions.md#skill-layout) says how a change to them follows in every other module. Charts has not adopted `newspaper-code-structure` yet.
 
 `grill-me` and `grill-with-docs` are shortcuts for the catalog owner: `grill-me` calls `grilling`, and `grill-with-docs` calls `grilling` with `domain-modeling`. Agents cannot invoke them.
 
@@ -139,7 +149,7 @@ Each fact has one home. Other documents link to the home instead of copying it. 
 | --- | --- | --- |
 | [README.md](./README.md) | Getting started with Charts, for a new user | What Charts holds, its setup, and how to run its commands |
 | [docs/getting-started.md](./docs/getting-started.md) | A first catalog, for a new user | Setting up a first catalog in the Folio |
-| [docs/conventions.md](./docs/conventions.md) | Shared conventions that every Nautilus module relies on, copied unchanged from the Bridge | The skill layout and the command-line contract |
+| [docs/conventions.md](./docs/conventions.md) | Shared conventions that every Nautilus module relies on, in Charts' own copy | The skill layout and the command-line contract |
 | [docs/structure.md](./docs/structure.md) | Charts' design, for contributors | Entry types, fields, ID rules, catalog commands, Charts' own error codes and command details, and the code structure |
 | [docs/adr/README.md](./docs/adr/README.md) | Architecture decisions, for contributors | When to write an ADR and the list of records |
 | [docs/constitution-history.md](./docs/constitution-history.md) | The constitution's history, for contributors | Earlier Sync Impact Reports and whether their follow-ups are open or closed |
