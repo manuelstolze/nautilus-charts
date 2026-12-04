@@ -1,24 +1,26 @@
 <!--
 Sync Impact Report
 
-2.1.0 (2026-12-04)
-- Version: 2.0.1 → 2.1.0
-- Changed rules: VII added. Every change follows docs/conventions.md, the
-  shared skill layout and command-line contract, and a change that
-  departs from it changes that document first, in the Bridge
-  (nautilus-bridge ADR 0039). The preamble keeps CONTRIBUTING.md for the
-  other conventions, such as branch names, commit messages, and checks,
-  and points to rule VII for the shared conventions. No other rule
-  changes. Module-owner approval came through the change owner's
-  approval of the NCH-0026 specification.
+2.2.0 (2026-12-04)
+- Version: 2.1.0 → 2.2.0
+- Changed rules: VIII added. Charts's documentation never mentions
+  another Nautilus module's documentation and restates what it needs
+  (ADR 0004). VII now says Charts owns its copy of docs/conventions.md:
+  a change to it may start in any module and follows in every other
+  module's copy (ADR 0004). II and V cite Charts's own ADR 0005 instead
+  of another module's ADRs; their meaning is unchanged. Module-owner
+  approval came through the change owner's approval of the NCH-0027
+  specification.
 - Affected guidance: docs/constitution-history.md, docs/conventions.md,
-  CONTRIBUTING.md, docs/structure.md, and package.json.
+  docs/adr/0004-module-documentation-is-self-contained.md,
+  docs/adr/0005-charts-module-boundary.md, docs/adr/README.md,
+  CONTRIBUTING.md, GLOSSARY.md, and package.json.
 - Open follow-up: none.
 -->
 
 # nautilus-charts Constitution
 
-Version 2.1.0
+Version 2.2.0
 
 These are the mandatory rules for Charts. They bind every change to this repository and every agent that runs its skills. Other guidance in this repository links to these rules instead of repeating them. Other conventions, such as branch names, commit messages, and checks, are in [CONTRIBUTING.md](CONTRIBUTING.md). The shared skill layout and command-line contract are in the shared conventions that [rule VII](#vii-every-change-follows-the-shared-conventions) binds every change to.
 
@@ -32,7 +34,7 @@ Examples in documentation, templates, and tests use neutral names such as `shop`
 
 ### II. Charts knows no other module
 
-Charts keeps only its own data. It calls no other module, reads no other module's files, and does not check IDs that other modules use. The Bridge resolves those IDs against Charts (nautilus-bridge ADR 0002).
+Charts keeps only its own data. It calls no other module, reads no other module's files, and does not check IDs that other modules use. The Bridge resolves those IDs against Charts (ADR 0005).
 
 ### III. Charts syncs only its own catalogs
 
@@ -60,7 +62,7 @@ Work that belongs to another module goes to that module.
 
 ### V. Charts is reached only through its commands
 
-Other modules reach Charts's data only through its commands, with text in and out: arguments, standard input, and `--json`. Its output carries content, never a path into its own store. Paths to the change owner's repositories are data, not store paths (nautilus-bridge ADR 0006).
+Other modules reach Charts's data only through its commands, with text in and out: arguments, standard input, and `--json`. Its output carries content, never a path into its own store. Paths to the change owner's repositories are data, not store paths (ADR 0005).
 
 ### VI. The core does no I/O
 
@@ -68,7 +70,13 @@ Charts uses lean hexagonal architecture (ADR 0001). The core, in `src/domain/` a
 
 ### VII. Every change follows the shared conventions
 
-Every change to this repository follows the [shared Nautilus conventions](docs/conventions.md): the skill layout and the command-line contract. A change that departs from them changes `docs/conventions.md` first, in the Bridge, and the other modules copy it unchanged in their own changes (nautilus-bridge ADR 0039). The conventions' content stays in that document; this rule holds only the obligation.
+Every change to this repository follows the [shared Nautilus conventions](docs/conventions.md): the skill layout and the command-line contract. Charts owns its copy of `docs/conventions.md`. A change that departs from them changes this copy, and the same change follows in every other module's copy in that module's own change; such a change may start in any module (ADR 0004). The conventions' content stays in that document; this rule holds only the obligation.
+
+### VIII. The documentation is self-contained
+
+Charts's documentation never mentions another Nautilus module's documentation. This covers links, file paths into another module, source and state paths included, plain-text citations of another module's ADRs by name or number, and pointers to another module's README, glossary, skills, or other documents. Charts restates in its own words what it needs. It may name another module, its commands, and its skills, and may link to a repository's root (ADR 0004).
+
+Existing ADRs and the entries in `docs/constitution-history.md` stay as written. Logbook change documents are not covered.
 
 ## Governance
 
