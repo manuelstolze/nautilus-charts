@@ -46,6 +46,7 @@ Entry paths below are relative to the selected named catalog.
 - A repository may name its `system` and list what it `depends-on`: other repositories or externals.
 - Charts derives system dependencies from repository dependencies. They are never recorded by hand.
 - Repository tags come from the selected catalog's `tags.toml`.
+- A Repository may set optional `install-command` and `check-command` fields. Each value must be a non-empty, one-line string of at most 200 characters. Charts stores and validates these commands but never runs them. Put longer setup steps in a script and record the command that calls it.
 - Each named catalog stores its entries and tags in a separate Git repository. The Charts source repository stores no catalog entries.
 - Each named catalog has one configured `origin` remote (`origin` is Git's local name for the remote address). Each machine maps catalog names to local folders. A code Repository belongs to one Named catalog, and entry IDs are unique across all catalogs.
 - Keep named catalog repositories in the [Folio](GLOSSARY.md#machine), `./folio/<name>` in the Charts root. This is the recommended location; any other folder works too. Each child folder, such as `work/` or `private/`, is its own named catalog and Git repository. The Folio itself is not a catalog. The source repository ignores `./folio/` so it does not track those nested repositories.

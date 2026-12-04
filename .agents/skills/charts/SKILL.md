@@ -72,6 +72,8 @@ Use a local code-repository path only when `local_path_status` is `ok`. A path f
 5. For a Repository, pass `--local-path <path>` only when the owner gives or approves the path. Charts checks the local Git root and any recorded code-repository remote from local Git data. It does not contact the code-repository remote.
 6. Run `charts add <type> <id> --catalog <name> --data '<JSON>'`. Charts checks the destination, commits the entry and new tags in that catalog, then syncs only that catalog. If the remote is unavailable, the local commit stays and Charts reports a warning.
 
+A Repository may also record optional `install-command` and `check-command` fields in `--data`. Each must be a non-empty, one-line string of at most 200 characters. Charts stores and validates these values but never runs them. Put longer setup steps in a script and record the command that calls it. Use these fields with `charts set` to update them.
+
 ## Update an entry
 
 1. Use `find` and `show` to identify the entry and confirm its type.

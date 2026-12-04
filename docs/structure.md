@@ -80,6 +80,8 @@ description = "Storefront, checkout, and the libraries they share."
 | `tags` | no | Labels defined in the selected catalog's `tags.toml`. |
 | `remote` | no | Remote Git link. Never contains credentials. |
 | `default-branch` | no | Default `main`. |
+| `install-command` | no | Command to install the repository's dependencies. |
+| `check-command` | no | Command to check the whole repository. |
 | `depends-on` | no | List of dependencies. Each has an `id` of a repository or external and an optional free-text `via`, for example "REST", "events", or "npm". Only list entries the repository uses in order to work. Mentioning another entry's ID is not a dependency. |
 
 ```toml
@@ -89,11 +91,15 @@ system = "billing"
 owner = "Team Billing"
 tags = ["service"]
 remote = "ssh://git@gitlab.example/billing/billing-api-service.git"
+install-command = "npm ci"
+check-command = "npm run check"
 depends-on = [
   { id = "shop-common-lib", via = "npm" },
   { id = "amazon-s3", via = "SDK" },
 ]
 ```
+
+Each command must be a non-empty, one-line string of at most 200 characters. Charts stores and validates these values but never runs them. Put longer setup steps in a script, then record the command that calls the script.
 
 From this entry, Charts derives that system `billing` depends on system `shop`.
 
