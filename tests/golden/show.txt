@@ -58,6 +58,51 @@ exit: 0
 }
 --- stderr
 
+## repository with install and check commands
+$ charts "show" "alpha-app" "--catalog" "nautilus"
+exit: 0
+--- stdout
+repository alpha-app — name=Alpha App — description=Alpha application. — system=alpha — owner=Team Alpha — tags=utility — remote=https://example.com/shop/alpha-app.git — default-branch=main
+Install command: npm ci
+Check command: npm run check
+depends-on=id=beta-lib, via=npm, id=stripe, via=API — local_path=<TMP>/work/alpha-app — local_path_status=ok
+--- stderr
+
+## repository with install and check commands (--json)
+$ charts "show" "alpha-app" "--catalog" "nautilus" "--json"
+exit: 0
+--- stdout
+{
+  "name": "Alpha App",
+  "description": "Alpha application.",
+  "system": "alpha",
+  "owner": "Team Alpha",
+  "tags": [
+    "utility"
+  ],
+  "remote": "https://example.com/shop/alpha-app.git",
+  "default-branch": "main",
+  "install-command": "npm ci",
+  "check-command": "npm run check",
+  "depends-on": [
+    {
+      "id": "beta-lib",
+      "via": "npm"
+    },
+    {
+      "id": "stripe",
+      "via": "API"
+    }
+  ],
+  "type": "repository",
+  "id": "alpha-app",
+  "resolved_ticket_key": null,
+  "ticket_key_source": null,
+  "local_path": "<TMP>/work/alpha-app",
+  "local_path_status": "ok"
+}
+--- stderr
+
 ## repository with an inherited ticket key
 $ charts "show" "alpha-app" "--catalog" "nautilus"
 exit: 0

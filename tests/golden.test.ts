@@ -92,6 +92,18 @@ const CASES: Record<string, Case[]> = {
     { name: "system", argv: fixed("show", "alpha") },
     { name: "repository with an ok path", argv: fixed("show", "alpha-app") },
     {
+      name: "repository with install and check commands",
+      argv: fixed("show", "alpha-app"),
+      setup: ({ root }) => write(
+        root,
+        "repositories/alpha-app.toml",
+        'name = "Alpha App"\ndescription = "Alpha application."\nsystem = "alpha"\n' +
+          'owner = "Team Alpha"\ntags = ["utility"]\nremote = "https://example.com/shop/alpha-app.git"\n' +
+          'default-branch = "main"\ninstall-command = "npm ci"\ncheck-command = "npm run check"\n' +
+          'depends-on = [{ id = "beta-lib", via = "npm" }, { id = "stripe", via = "API" }]\n',
+      ),
+    },
+    {
       name: "repository with an inherited ticket key",
       argv: fixed("show", "alpha-app"),
       setup: ({ root }) => write(
@@ -411,4 +423,21 @@ describe("golden output", () => {
       assert.equal(actual, readFileSync(path, "utf8"));
     });
   }
+
+  test("find JSON includes repository setup commands", () => {
+    const actual = run({
+      name: "find repository setup commands",
+      argv: fixed("find"),
+      setup: ({ root }) => write(
+        root,
+        "repositories/alpha-app.toml",
+        'name = "Alpha App"\ndescription = "Alpha application."\nsystem = "alpha"\n' +
+          'owner = "Team Alpha"\ntags = ["utility"]\nremote = "https://example.com/shop/alpha-app.git"\n' +
+          'default-branch = "main"\ninstall-command = "npm ci"\ncheck-command = "npm run check"\n' +
+          'depends-on = [{ id = "beta-lib", via = "npm" }, { id = "stripe", via = "API" }]\n',
+      ),
+    }, true);
+    assert.match(actual, /"install-command": "npm ci"/);
+    assert.match(actual, /"check-command": "npm run check"/);
+  });
 });
