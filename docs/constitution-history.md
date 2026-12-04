@@ -5,6 +5,20 @@ This file holds the earlier Sync Impact Reports of [CONSTITUTION.md](../CONSTITU
 Each open follow-up ends with `(open)`, or with `(closed: <change or document>)` naming what closed it. A report with no follow-up has no marker. A later change that resolves an open follow-up marks it closed.
 
 ```text
+2.1.0 (2026-12-04)
+- Version: 2.0.1 → 2.1.0
+- Changed rules: VII added. Every change follows docs/conventions.md, the
+  shared skill layout and command-line contract, and a change that
+  departs from it changes that document first, in the Bridge
+  (nautilus-bridge ADR 0039). The preamble keeps CONTRIBUTING.md for the
+  other conventions, such as branch names, commit messages, and checks,
+  and points to rule VII for the shared conventions. No other rule
+  changes. Module-owner approval came through the change owner's
+  approval of the NCH-0026 specification.
+- Affected guidance: docs/constitution-history.md, docs/conventions.md,
+  CONTRIBUTING.md, docs/structure.md, and package.json.
+- Open follow-up: none.
+
 2.0.1 (2026-12-02)
 - Version: 2.0.0 → 2.0.1
 - Changed rules: I no longer describes entries in the Charts source

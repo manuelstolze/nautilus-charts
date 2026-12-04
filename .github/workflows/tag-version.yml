@@ -1,5 +1,5 @@
 # Tags each push to main with v<version> from package.json when the tag
-# does not exist yet (nautilus-bridge ADR 0017). Nobody tags by hand.
+# does not exist yet (ADR 0005). Nobody tags by hand.
 name: tag-version
 
 on:

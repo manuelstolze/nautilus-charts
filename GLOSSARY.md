@@ -66,7 +66,7 @@ The team or person responsible for a Repository, recorded in its `owner` field.
 _Avoid_: Owner (unqualified), maintainer
 
 **Module owner**:
-The person who approves changes to a Nautilus Module's rules. See the [Bridge glossary](https://github.com/manuelstolze/nautilus-bridge/blob/main/GLOSSARY.md#module-owner).
+The person who approves changes to a Nautilus Module's mandatory rules, its constitution. For Charts, the Module owner approves every change to `CONSTITUTION.md`.
 _Avoid_: Repository owner (for this meaning), owner (unqualified)
 
 ## Machine
