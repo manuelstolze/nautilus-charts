@@ -345,6 +345,26 @@ describe("add use case", () => {
     assert.deepEqual(store.tags, { utility: "Shared tools.", "data-pipeline": "Moves data.", other: "changed" });
   });
 
+  test("creates a repository with install and check commands", () => {
+    const ports = catalog();
+    const result = add(ports, {
+      kind: "repository",
+      id: "command-repo",
+      data: {
+        description: "Command repository.",
+        "install-command": "npm ci",
+        "check-command": "npm run check",
+      },
+    });
+    assert.equal(result.ok, true);
+    assert.deepEqual(ports.store.entries.find((item) => item.id === "command-repo")?.data, {
+      description: "Command repository.",
+      "install-command": "npm ci",
+      "check-command": "npm run check",
+    });
+    assert.deepEqual(check(ports).finding.errors, []);
+  });
+
   test("creates an entry and records its local path", () => {
     const ports = catalog();
     const result = add(ports, {
@@ -542,6 +562,23 @@ describe("set use case", () => {
     assert.equal(syncWrites(), 0);
     assert.deepEqual(store.localPaths, {
       "alpha-app": "/work/new-repo",
+    });
+  });
+
+  test("replaces a repository check command and keeps other fields", () => {
+    const ports = catalog();
+    const repository = ports.store.entries.find((item) => item.id === "alpha-app")!;
+    repository.data["install-command"] = "npm ci";
+    repository.data["check-command"] = "npm test";
+
+    const result = set(ports, { id: "alpha-app", data: { "check-command": "make test" } });
+
+    assert.ok(result.ok);
+    assert.deepEqual(repository.data, {
+      description: "Alpha application.",
+      system: "alpha",
+      "install-command": "npm ci",
+      "check-command": "make test",
     });
   });
 

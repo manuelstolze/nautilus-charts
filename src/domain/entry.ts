@@ -32,6 +32,8 @@ export const FIELD_ORDER: Record<Kind, string[]> = {
     "tags",
     "remote",
     "default-branch",
+    "install-command",
+    "check-command",
     "depends-on",
   ],
   external: ["name", "description", "provider", "kind", "status"],
