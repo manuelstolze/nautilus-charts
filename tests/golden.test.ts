@@ -92,6 +92,18 @@ const CASES: Record<string, Case[]> = {
     { name: "system", argv: fixed("show", "alpha") },
     { name: "repository with an ok path", argv: fixed("show", "alpha-app") },
     {
+      name: "repository with install and check commands",
+      argv: fixed("show", "alpha-app"),
+      setup: ({ root }) => write(
+        root,
+        "repositories/alpha-app.toml",
+        'name = "Alpha App"\ndescription = "Alpha application."\nsystem = "alpha"\n' +
+          'owner = "Team Alpha"\ntags = ["utility"]\nremote = "https://example.com/shop/alpha-app.git"\n' +
+          'default-branch = "main"\ninstall-command = "npm ci"\ncheck-command = "npm run check"\n' +
+          'depends-on = [{ id = "beta-lib", via = "npm" }, { id = "stripe", via = "API" }]\n',
+      ),
+    },
+    {
       name: "repository with an inherited ticket key",
       argv: fixed("show", "alpha-app"),
       setup: ({ root }) => write(
@@ -220,6 +232,8 @@ const CASES: Record<string, Case[]> = {
           remote: "https://example.com/shop/new-repo.git",
           description: "A new repository.",
           "default-branch": "main",
+          "install-command": "npm ci",
+          "check-command": "npm run check",
         }),
         "--local-path", join(work, "new-repo"),
       ],
@@ -313,6 +327,14 @@ const CASES: Record<string, Case[]> = {
       files: ["repositories/alpha-app.toml"],
     },
     {
+      name: "set repository setup commands",
+      argv: fixed(
+        "set", "alpha-app", "--data",
+        '{"install-command":"npm ci","check-command":"npm run check"}',
+      ),
+      files: ["repositories/alpha-app.toml"],
+    },
+    {
       name: "no change",
       argv: fixed("set", "alpha-app", "--data", '{"description":"Alpha application."}'),
       files: ["repositories/alpha-app.toml"],
@@ -397,6 +419,18 @@ function run(item: Case, json: boolean): string {
 }
 
 describe("golden output", () => {
+  test("repository template lists optional setup commands in field order", () => {
+    const template = readFileSync(join(REPO_ROOT, "templates/repository.toml"), "utf8");
+    assert.match(template, /^# Charts stores these commands but never runs them\.$/m);
+    assert.match(template, /^# install-command = "npm ci"$/m);
+    assert.match(template, /^# check-command = "npm run check"$/m);
+    const defaultBranch = template.indexOf('# default-branch = "main"');
+    const installCommand = template.indexOf('# install-command = "npm ci"');
+    const checkCommand = template.indexOf('# check-command = "npm run check"');
+    const dependencies = template.indexOf("# depends-on = [");
+    assert.ok(defaultBranch < installCommand && installCommand < checkCommand && checkCommand < dependencies);
+  });
+
   for (const [group, cases] of Object.entries(CASES)) {
     test(group, () => {
       const actual = cases.flatMap((item) => [run(item, false), run(item, true)]).join("\n\n") + "\n";
@@ -411,4 +445,21 @@ describe("golden output", () => {
       assert.equal(actual, readFileSync(path, "utf8"));
     });
   }
+
+  test("find JSON includes repository setup commands", () => {
+    const actual = run({
+      name: "find repository setup commands",
+      argv: fixed("find"),
+      setup: ({ root }) => write(
+        root,
+        "repositories/alpha-app.toml",
+        'name = "Alpha App"\ndescription = "Alpha application."\nsystem = "alpha"\n' +
+          'owner = "Team Alpha"\ntags = ["utility"]\nremote = "https://example.com/shop/alpha-app.git"\n' +
+          'default-branch = "main"\ninstall-command = "npm ci"\ncheck-command = "npm run check"\n' +
+          'depends-on = [{ id = "beta-lib", via = "npm" }, { id = "stripe", via = "API" }]\n',
+      ),
+    }, true);
+    assert.match(actual, /"install-command": "npm ci"/);
+    assert.match(actual, /"check-command": "npm run check"/);
+  });
 });

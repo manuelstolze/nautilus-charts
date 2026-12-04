@@ -323,7 +323,7 @@ const ENTRY_FIELDS: Record<string, string> = {
   type: "the entry type: system, repository, or external",
   id: "the entry ID",
   name: "the name, or the ID when the entry has none",
-  "<field>": "every field the entry file sets, such as description, system, tags, or depends-on",
+  "<field>": "every field the entry file sets, such as description, system, tags, depends-on, install-command, or check-command",
 };
 const CHANGE_FIELDS: Record<string, string> = {
   ok: "true",
@@ -569,7 +569,9 @@ export function renderShow(json: boolean, result: EntryResult): number {
     printJson(data);
     return 0;
   }
-  const fields = [`${data.type} ${data.id}`];
+  const beforeCommands = [`${data.type} ${data.id}`];
+  const afterCommands: string[] = [];
+  let afterDefaultBranch = false;
   for (const key of [
     "name",
     "description",
@@ -588,9 +590,24 @@ export function renderShow(json: boolean, result: EntryResult): number {
     "resolved_ticket_key",
     "ticket_key_source",
   ]) {
-    if (key in data && data[key] !== null) fields.push(`${key}=${compact(data[key])}`);
+    if (key === "depends-on") afterDefaultBranch = true;
+    if (key in data && data[key] !== null) {
+      const fields = afterDefaultBranch ? afterCommands : beforeCommands;
+      fields.push(`${key}=${compact(data[key])}`);
+    }
   }
-  console.log(fields.join(" — "));
+  const commands = [
+    ["install-command", "Install command:"],
+    ["check-command", "Check command:"],
+  ].filter(([key]) => key in data && data[key] !== null)
+    .map(([key, label]) => `${label} ${compact(data[key])}`);
+  if (commands.length) {
+    console.log(beforeCommands.join(" — "));
+    for (const command of commands) console.log(command);
+    if (afterCommands.length) console.log(afterCommands.join(" — "));
+  } else {
+    console.log([...beforeCommands, ...afterCommands].join(" — "));
+  }
   return 0;
 }
 

@@ -30,7 +30,7 @@ description = "Line one.\nLine two."
 status = "planned"
 
 ## repository success with a local path
-$ charts "add" "repository" "new-repo" "--data" "{\"depends-on\":[{\"id\":\"beta-lib\",\"via\":\"npm package\"},{\"id\":\"stripe\"}],\"tags\":[\"library\",\"utility\"],\"system\":\"alpha\",\"remote\":\"https://example.com/shop/new-repo.git\",\"description\":\"A new repository.\",\"default-branch\":\"main\"}" "--local-path" "<TMP>/work/new-repo" "--catalog" "nautilus"
+$ charts "add" "repository" "new-repo" "--data" "{\"depends-on\":[{\"id\":\"beta-lib\",\"via\":\"npm package\"},{\"id\":\"stripe\"}],\"tags\":[\"library\",\"utility\"],\"system\":\"alpha\",\"remote\":\"https://example.com/shop/new-repo.git\",\"description\":\"A new repository.\",\"default-branch\":\"main\",\"install-command\":\"npm ci\",\"check-command\":\"npm run check\"}" "--local-path" "<TMP>/work/new-repo" "--catalog" "nautilus"
 exit: 0
 --- stdout
 Created repository new-repo; validation ok
@@ -41,13 +41,15 @@ system = "alpha"
 tags = ["library", "utility"]
 remote = "https://example.com/shop/new-repo.git"
 default-branch = "main"
+install-command = "npm ci"
+check-command = "npm run check"
 depends-on = [{ id = "beta-lib", via = "npm package" }, { id = "stripe" }]
 --- file local/paths.toml
 alpha-app = "<TMP>/work/alpha-app"
 new-repo = "<TMP>/work/new-repo"
 
 ## repository success with a local path (--json)
-$ charts "add" "repository" "new-repo" "--data" "{\"depends-on\":[{\"id\":\"beta-lib\",\"via\":\"npm package\"},{\"id\":\"stripe\"}],\"tags\":[\"library\",\"utility\"],\"system\":\"alpha\",\"remote\":\"https://example.com/shop/new-repo.git\",\"description\":\"A new repository.\",\"default-branch\":\"main\"}" "--local-path" "<TMP>/work/new-repo" "--catalog" "nautilus" "--json"
+$ charts "add" "repository" "new-repo" "--data" "{\"depends-on\":[{\"id\":\"beta-lib\",\"via\":\"npm package\"},{\"id\":\"stripe\"}],\"tags\":[\"library\",\"utility\"],\"system\":\"alpha\",\"remote\":\"https://example.com/shop/new-repo.git\",\"description\":\"A new repository.\",\"default-branch\":\"main\",\"install-command\":\"npm ci\",\"check-command\":\"npm run check\"}" "--local-path" "<TMP>/work/new-repo" "--catalog" "nautilus" "--json"
 exit: 0
 --- stdout
 {
@@ -67,6 +69,8 @@ system = "alpha"
 tags = ["library", "utility"]
 remote = "https://example.com/shop/new-repo.git"
 default-branch = "main"
+install-command = "npm ci"
+check-command = "npm run check"
 depends-on = [{ id = "beta-lib", via = "npm package" }, { id = "stripe" }]
 --- file local/paths.toml
 alpha-app = "<TMP>/work/alpha-app"

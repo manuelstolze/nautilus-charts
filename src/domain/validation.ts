@@ -105,6 +105,15 @@ export function validateEntryData(
   for (const field of ["name", "owner", "remote", "default-branch"]) {
     if (field in entry.data && !isString(entry.data[field])) errors.push(`${label}: ${field} must be a string`);
   }
+  if (entry.kind === "repository") {
+    for (const field of ["install-command", "check-command"]) {
+      const value = entry.data[field];
+      if (field in entry.data &&
+        (!isString(value) || value.trim().length === 0 || /[\r\n]/.test(value) || value.length > 200)) {
+        errors.push(`${label}: ${field} must be a non-empty single line of at most 200 characters`);
+      }
+    }
+  }
   if (entry.kind === "external") {
     for (const field of ["provider", "kind"]) {
       if (field in entry.data && !isString(entry.data[field])) errors.push(`${label}: ${field} must be a string`);

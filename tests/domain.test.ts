@@ -138,6 +138,43 @@ describe("validation", () => {
     assert.deepEqual(errors, []);
   });
 
+  test("validates repository install and check commands", () => {
+    const fields = ["install-command", "check-command"] as const;
+    const invalidValues: unknown[] = ["", "  ", "npm\nci", "npm\rci", 12, "x".repeat(201)];
+    const entries = fields.flatMap((field) => invalidValues.map((value, index) =>
+      entry("repository", `${field === "install-command" ? "install" : "check"}-${index}`, {
+        description: "Command entry.", [field]: value,
+      }),
+    ));
+    const form = "must be a non-empty single line of at most 200 characters";
+    assert.deepEqual(validateCatalog(snapshot(entries), NO_FACTS).errors, fields.flatMap((field) =>
+      invalidValues.map((_, index) =>
+        `repository ${field === "install-command" ? "install" : "check"}-${index}: ${field} ${form}`,
+      ),
+    ));
+
+    const accepted = validateCatalog(snapshot([
+      entry("repository", "max-install", { description: "Maximum command.", "install-command": "x".repeat(200) }),
+      entry("repository", "max-check", { description: "Maximum command.", "check-command": "x".repeat(200) }),
+    ]), NO_FACTS);
+    assert.deepEqual(accepted.errors, []);
+  });
+
+  test("systems and externals reject repository command fields as unknown", () => {
+    const { errors } = validateCatalog(snapshot([
+      entry("system", "system-commands", {
+        description: "System entry.", "install-command": "npm ci", "check-command": "npm test",
+      }),
+      entry("external", "external-commands", {
+        description: "External entry.", "install-command": "npm ci", "check-command": "npm test",
+      }),
+    ]), NO_FACTS);
+    assert.deepEqual(errors, [
+      "system system-commands: unknown field(s): check-command, install-command",
+      "external external-commands: unknown field(s): check-command, install-command",
+    ]);
+  });
+
   test("checks unknown and missing fields, statuses, and tags", () => {
     const { errors } = validateCatalog(snapshot([
       entry("system", "extra", { description: "Extra.", extra: true, another: 1 }),

@@ -126,6 +126,13 @@ describe("command table", () => {
     for (const command of COMMANDS) assert.deepEqual(problems(command), [], command.name);
   });
 
+  test("show describes repository install and check command fields", () => {
+    const show = COMMANDS.find(({ name }) => name === "show");
+    assert.ok(show);
+    assert.match(show.output.fields["<field>"], /install-command/);
+    assert.match(show.output.fields["<field>"], /check-command/);
+  });
+
   test("add and set do not describe a store path in their output", () => {
     const description = JSON.parse(run(["describe", "--json"]).stdout) as {
       commands: Array<{ name: string; output: { fields: Record<string, string> } }>;
@@ -167,8 +174,8 @@ describe("command table", () => {
 describe("version", () => {
   const manifest = JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf8")) as { version: string };
 
-  test("package.json sets Charts at version 4.0.0", () => {
-    assert.equal(manifest.version, "4.0.0");
+  test("package.json sets Charts at version 4.1.0", () => {
+    assert.equal(manifest.version, "4.1.0");
   });
 
   test("--version prints the module and the version from package.json, as text or JSON", () => {
