@@ -1,6 +1,6 @@
 // Charts's typed errors: each error has a code, and each code belongs to a
 // category that sets the exit code. Callers branch on the code, never on the
-// message (nautilus-bridge ADR 0017).
+// message (ADR 0005).
 
 /** The kinds of failure. Each has its own exit code. */
 export type ErrorCategory = "usage" | "not-found" | "refused" | "external";
