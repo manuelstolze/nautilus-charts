@@ -212,13 +212,7 @@ The local Git inspector checks code-repository paths and remotes from local Git 
 
 ### Errors and exit codes
 
-Every failure has an error code. Callers branch on the code, never on the message (nautilus-bridge ADR 0017). With `--json`, a failed command prints one object on standard output and nothing else, in the shared format of the Logbook ([nautilus-logbook docs/structure.md](https://github.com/manuelstolze/nautilus-logbook/blob/main/docs/structure.md#errors-and-exit-codes)):
-
-```json
-{"error": {"code": "entry-not-found", "message": "unknown entry ID: shop-api", "details": {"id": "shop-api"}}}
-```
-
-Without `--json`, it prints `ERROR: <message>` on standard error. For `add` and `set`, the text output lists the validation errors and warnings first. Each code belongs to a category, and the category sets the exit code. A case that callers decide on has its own code; every other failure has its category's code. An unexpected error is `external`.
+Charts follows the [shared command-line contract](conventions.md#command-line-contract): the [error object, categories, and exit codes](conventions.md#errors-and-exit-codes), the [`describe --json` format](conventions.md#the-describe-format), the [global options](conventions.md#global-options), and the [Node check](conventions.md#node-check). For `add` and `set`, the text output lists the validation errors and warnings first. Charts has these error codes:
 
 | Code | Category | Exit | When | `details` |
 | --- | --- | --- | --- | --- |
@@ -232,7 +226,7 @@ Without `--json`, it prints `ERROR: <message>` on standard error. For `add` and 
 
 ### The `describe` format
 
-`charts describe --json` prints the contract in one object, read from the same command table as the argument parser and the help text. It has the format of `logbook describe --json`: `module` and `version`; `errors`, every error code with its `category`, `exit_code`, and `meaning`; and `commands`, every command with its `name`, `usage`, `summary`, `arguments` and `options` as JSON Schema, `output` fields, and `errors`. `--json`, `--help`, and `--version` are global and appear in no command's options.
+`charts describe --json` prints the contract in the [shared `describe` format](conventions.md#the-describe-format), read from the same command table as the argument parser and the help text. Charts adds no fields of its own.
 
 ### Versions
 
