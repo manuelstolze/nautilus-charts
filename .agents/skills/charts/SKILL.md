@@ -24,15 +24,15 @@ A named catalog is an independent Git repository. It has one configured `origin`
 Create an empty catalog:
 
 ```sh
-charts catalog create work --path ~/charts/work --remote https://example.com/charts-work.git
+charts catalog create services --path ~/charts/services --remote https://example.com/charts-services.git
 ```
 
-The path `~/charts/work` is an example outside the Charts root; use the folder the owner names.
+The path `~/charts/services` is an example outside the Charts root; use the folder the owner names.
 
 Clone an existing catalog:
 
 ```sh
-charts catalog clone private --path ~/charts/private --remote https://example.com/charts-private.git
+charts catalog clone legacy --path ~/charts/legacy --remote https://example.com/charts-legacy.git
 ```
 
 Use only a remote that the catalog owner confirms is a Charts catalog. Never clone or sync a code repository listed in Charts. Do not put credentials in a remote URL.

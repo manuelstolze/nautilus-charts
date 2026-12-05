@@ -161,13 +161,13 @@ shop-common-lib = "~/code/shop/shop-common-lib"
 
 ### Named catalogs
 
-Each named catalog, such as `work` or `personal`, is an independent Git repository with one configured `origin` remote. `origin` is Git's local name for the remote address. Each machine maps catalog names to local folders in `~/.config/nautilus-charts/catalogs.json`, or in `$XDG_CONFIG_HOME/nautilus-charts/catalogs.json` when `XDG_CONFIG_HOME` is set. Catalog names, local folders, and code-repository paths are not synced. Entry IDs are unique across registered catalogs. A Repository's `depends-on` links can name entries in another registered catalog, but its `system` link must name a System in the same catalog.
+Each named catalog, such as `services` or `personal`, is an independent Git repository with one configured `origin` remote. `origin` is Git's local name for the remote address. Each machine maps catalog names to local folders in `~/.config/nautilus-charts/catalogs.json`, or in `$XDG_CONFIG_HOME/nautilus-charts/catalogs.json` when `XDG_CONFIG_HOME` is set. Catalog names, local folders, and code-repository paths are not synced. Entry IDs are unique across registered catalogs. A Repository's `depends-on` links can name entries in another registered catalog, but its `system` link must name a System in the same catalog.
 
 Charts contacts only registered catalog repositories. It never contacts listed code repositories. A due read syncs all registered catalogs every 15 minutes by default. `CHARTS_READ_SYNC_INTERVAL_MS` sets the interval in milliseconds; `0` syncs on every read. A write commits its entry and any new tags, then syncs only the changed catalog. `charts catalog sync <name>` syncs one catalog on request. Sync uses fast-forward updates, which move local history forward without a merge. Charts never force-pushes. A remote failure warns and keeps local data.
 
 `charts catalog list` prints each registered catalog's name, local path, and remote; `--json` returns `{ catalogs: [{ name, path, remote, inside_charts_root }] }`, where `inside_charts_root` is true when the path is the Charts root or lies inside it; the text output then prints one warning line for that catalog. It succeeds with an empty registry. `charts catalog create <name> --path <folder> --remote <url>` makes an empty local catalog. `charts catalog clone <name> --path <folder> --remote <url>` clones a catalog. Both register the selected folder and its one remote in this machine's registry. If no catalog is registered, commands that read or change catalog data return a usage error that names `charts catalog create` and `charts catalog clone`. A `--catalog <name>` option selects a catalog for scoped commands. With catalogs registered, `add`, `set`, `deps`, `rdeps`, `check`, and text search use `--catalog`. `show <id>` and exact-ID `find <id>` can search registered catalogs without it.
 
-The catalog owner chooses `--path`. A relative path resolves against the current directory. A catalog must not lie inside the Charts root: `catalog create` and `catalog clone` refuse a path that is the Charts root or lies inside it, after resolving `..` and symbolic links, with the error code `usage`, and create nothing. For example, `--path ~/charts/work` keeps a catalog outside the Charts root. [docs/getting-started.md](getting-started.md) walks through creating the first catalog and cloning it on a further machine.
+The catalog owner chooses `--path`. A relative path resolves against the current directory. A catalog must not lie inside the Charts root: `catalog create` and `catalog clone` refuse a path that is the Charts root or lies inside it, after resolving `..` and symbolic links, with the error code `usage`, and create nothing. For example, `--path ~/charts/services` keeps a catalog outside the Charts root. [docs/getting-started.md](getting-started.md) walks through creating the first catalog and cloning it on a further machine.
 
 ## The `charts` command
 
@@ -238,7 +238,7 @@ Pass the entry type and explicit ID as positional values. Pass a JSON object wit
 For example, add an entry to the selected catalog:
 
 ```bash
-charts add repository shop-api --catalog work \
+charts add repository shop-api --catalog services \
   --data '{"description":"The shop API.","system":"shop"}'
 ```
 

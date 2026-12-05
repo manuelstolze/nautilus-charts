@@ -49,7 +49,7 @@ Entry paths below are relative to the selected named catalog.
 - A Repository may set optional `install-command` and `check-command` fields. Each value must be a non-empty, one-line string of at most 200 characters. Charts stores and validates these commands but never runs them. Put longer setup steps in a script and record the command that calls it.
 - Each named catalog stores its entries and tags in a separate Git repository. The Charts source repository stores no catalog entries.
 - Each named catalog has one configured `origin` remote (`origin` is Git's local name for the remote address). Each machine maps catalog names to local folders. A code Repository belongs to one Named catalog, and entry IDs are unique across all catalogs.
-- The catalog owner chooses where each named catalog repository lives and passes that folder as `--path`. A relative `--path` resolves against the current directory. A catalog must not lie inside the Charts root: `charts catalog create` and `charts catalog clone` refuse such a path with a usage error. For example, `--path ~/charts/work` keeps a catalog outside the Charts root.
+- The catalog owner chooses where each named catalog repository lives and passes that folder as `--path`. A relative `--path` resolves against the current directory. A catalog must not lie inside the Charts root: `charts catalog create` and `charts catalog clone` refuse such a path with a usage error. For example, `--path ~/charts/services` keeps a catalog outside the Charts root.
 - `depends-on` links can cross catalogs. A Repository's `system` link must name a System in the same catalog.
 - Catalog locations and code-repository paths stay on each machine. Each catalog keeps its own ignored path map.
 - `charts catalog list` prints each registered catalog's name, local path, and remote, and warns about each catalog that lies inside the Charts root; `--json` reports this as `inside_charts_root`. It works when the registry is empty.
@@ -105,7 +105,7 @@ When no catalog is registered, commands that need catalog data return a usage er
 For example:
 
 ```bash
-charts add system shop --catalog work --data '{"description":"Online shop system."}'
+charts add system shop --catalog services --data '{"description":"Online shop system."}'
 ```
 
 The `--data` value is a JSON object. JSON is a text format for structured data. Include a required `description`. Do not include an `id`; pass it as the second positional value. Use only fields defined for that entry type. Charts uses its own matching template and omits optional fields you do not supply. It does not generate IDs.
