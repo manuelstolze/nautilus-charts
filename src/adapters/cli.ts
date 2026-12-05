@@ -454,7 +454,7 @@ export const COMMANDS: CommandSpec[] = [
       ],
     },
     options: optionsSchema({ path: text("the local catalog folder; create or clone only"), remote: text("the catalog Git remote URL; create or clone only") }),
-    output: { type: "object", fields: { catalogs: "registered catalogs, each with name, path, and remote; list only", ok: "true", action: "create, clone, or sync", name: "the catalog name", remote: "the catalog's Git remote", warnings: "sync warnings, only when needed" } },
+    output: { type: "object", fields: { catalogs: "registered catalogs, each with name, path, and remote, and inside_charts_root, true when the path is the Charts root or lies inside it; list only", ok: "true", action: "create, clone, or sync", name: "the catalog name", remote: "the catalog's Git remote", warnings: "sync warnings, only when needed" } },
     errors: ["usage", "external"],
     parse: parseCatalog,
   },
@@ -733,7 +733,7 @@ export function describeModule(info: ModuleInfo): Description {
 
 export function renderCatalogList(
   json: boolean,
-  catalogs: Array<{ name: string; path: string; remote: string }>,
+  catalogs: Array<{ name: string; path: string; remote: string; inside_charts_root: boolean }>,
 ): number {
   if (json) {
     printJson({ catalogs });
@@ -745,6 +745,9 @@ export function renderCatalogList(
   }
   console.log("NAME\tPATH\tREMOTE");
   for (const catalog of catalogs) console.log(`${catalog.name}\t${catalog.path}\t${catalog.remote}`);
+  for (const catalog of catalogs.filter((item) => item.inside_charts_root)) {
+    console.error(`WARNING: catalog ${catalog.name} lies inside the Charts root; a catalog must lie outside it`);
+  }
   return 0;
 }
 

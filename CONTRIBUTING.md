@@ -129,9 +129,9 @@ These rules cover commits in this repository. Commits that Charts makes in a nam
 
 ## Catalog entries
 
-Each named catalog stores its entries and `tags.toml` in a separate Git repository with one configured `origin` remote. Charts commits writes in the selected catalog and syncs only that catalog after the write. It may sync all registered catalogs on a due read. It never contacts code-repository remotes. Keep the catalog registry and code-repository paths on the machine, as [rule I of the constitution](./CONSTITUTION.md#i-catalog-data-stays-owner-controlled) sets out. The source repository ignores `/folio/` for local catalog repositories.
+Each named catalog stores its entries and `tags.toml` in a separate Git repository with one configured `origin` remote. Charts commits writes in the selected catalog and syncs only that catalog after the write. It may sync all registered catalogs on a due read. It never contacts code-repository remotes. Keep the catalog registry and code-repository paths on the machine, as [rule I of the constitution](./CONSTITUTION.md#i-catalog-data-stays-owner-controlled) sets out. The catalog owner chooses each catalog's folder with `--path`; a relative path resolves against the current directory, and a catalog must not lie inside the Charts root. For example, `--path ~/charts/services` keeps a catalog outside it.
 
-Use `charts catalog list` to see registered catalogs. If no catalog is registered, commands that read or change catalog data return a usage error that names `charts catalog create` and `charts catalog clone`. Read [docs/getting-started.md](./docs/getting-started.md) to set up a first catalog in the Folio, and [docs/structure.md](./docs/structure.md) for entry types, fields, ID rules, and catalog commands. Follow the [charts skill](./.agents/skills/charts/SKILL.md) when finding or changing entries or resolving a local repository path.
+Use `charts catalog list` to see registered catalogs. If no catalog is registered, commands that read or change catalog data return a usage error that names `charts catalog create` and `charts catalog clone`. Read [docs/getting-started.md](./docs/getting-started.md) to set up a first catalog, and [docs/structure.md](./docs/structure.md) for entry types, fields, ID rules, and catalog commands. Follow the [charts skill](./.agents/skills/charts/SKILL.md) when finding or changing entries or resolving a local repository path.
 
 Use Charts' templates in its `templates/` folder when adding entries. Catalogs do not store or override these templates. Keep one entry per file. The file name is the ID. Each named catalog has its own `tags.toml`; use only tags listed there. Keep catalog names and code-repository paths in machine-local files. Do not sync these paths.
 
@@ -148,7 +148,7 @@ Each fact has one home. Other documents link to the home instead of copying it. 
 | Document | Purpose and audience | Home of |
 | --- | --- | --- |
 | [README.md](./README.md) | Getting started with Charts, for a new user | What Charts holds, its setup, and how to run its commands |
-| [docs/getting-started.md](./docs/getting-started.md) | A first catalog, for a new user | Setting up a first catalog in the Folio |
+| [docs/getting-started.md](./docs/getting-started.md) | A first catalog, for a new user | Setting up a first catalog outside the Charts root |
 | [docs/conventions.md](./docs/conventions.md) | Shared conventions that every Nautilus module relies on, in Charts' own copy | The skill layout and the command-line contract |
 | [docs/structure.md](./docs/structure.md) | Charts' design, for contributors | Entry types, fields, ID rules, catalog commands, Charts' own error codes and command details, and the code structure |
 | [docs/adr/README.md](./docs/adr/README.md) | Architecture decisions, for contributors | When to write an ADR and the list of records |

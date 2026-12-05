@@ -11,7 +11,7 @@ Charts stores Systems, Repositories, and Externals as TOML files. Use this skill
 
 Run `charts --version` or `charts describe --json` from any folder. If `charts` is not found, stop and ask the catalog owner to link the command as the [README](../../../README.md#setup) shows. `charts describe --json` lists each command, option, output field, and error code. With `--json`, a failure prints `{"error": {"code", "message", "details"}}`; act on the code, not the message.
 
-Use a catalog name supplied by the catalog owner. The recommended `--path` for a catalog repository is `./folio/<name>` in the [Folio](../../../GLOSSARY.md#machine), such as `./folio/work/` and `./folio/private/`; use another folder when the owner names one. Each child directory is a separate catalog Git repository. The Folio is not a catalog, and the Charts source repository ignores it. For a first catalog or a further machine, follow [docs/getting-started.md](../../../docs/getting-started.md). Run `charts catalog list` to see registered catalogs. If no catalog is registered, commands that read or change catalog data return a usage error that names `charts catalog create` and `charts catalog clone`. Pass `--catalog <name>` for `find` searches and for `add`, `set`, `deps`, `rdeps`, and `check`. `show` and exact-ID lookups can omit it when catalogs are registered. The catalog registry is machine-local. Use `charts catalog list` to see registered catalogs; never read the registry or entry files. Do not guess a catalog name or local folder.
+Use a catalog name supplied by the catalog owner. The catalog owner chooses the `--path` for each catalog repository; ask for it. A relative `--path` resolves against the current directory. A catalog must not lie inside the Charts root: `catalog create` and `catalog clone` refuse such a path with `usage`, and `catalog list` sets `inside_charts_root` for a registered one. Each catalog is a separate Git repository. For a first catalog or a further machine, follow [docs/getting-started.md](../../../docs/getting-started.md). Run `charts catalog list` to see registered catalogs. If no catalog is registered, commands that read or change catalog data return a usage error that names `charts catalog create` and `charts catalog clone`. Pass `--catalog <name>` for `find` searches and for `add`, `set`, `deps`, `rdeps`, and `check`. `show` and exact-ID lookups can omit it when catalogs are registered. The catalog registry is machine-local. Use `charts catalog list` to see registered catalogs; never read the registry or entry files. Do not guess a catalog name or local folder.
 
 ## List catalogs
 
@@ -24,13 +24,15 @@ A named catalog is an independent Git repository. It has one configured `origin`
 Create an empty catalog:
 
 ```sh
-charts catalog create work --path ./folio/work --remote https://example.com/charts-work.git
+charts catalog create services --path ~/charts/services --remote https://example.com/charts-services.git
 ```
+
+The path `~/charts/services` is an example outside the Charts root; use the folder the owner names.
 
 Clone an existing catalog:
 
 ```sh
-charts catalog clone private --path ./folio/private --remote https://example.com/charts-private.git
+charts catalog clone legacy --path ~/charts/legacy --remote https://example.com/charts-legacy.git
 ```
 
 Use only a remote that the catalog owner confirms is a Charts catalog. Never clone or sync a code repository listed in Charts. Do not put credentials in a remote URL.

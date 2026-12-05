@@ -38,7 +38,7 @@ function gitRepository(path: string, remote?: string): void {
 function makeFixture(): Fixture {
   const temporary = mkdtempSync(join(tmpdir(), "charts-golden-"));
   const projectRoot = join(temporary, "charts");
-  const root = join(temporary, "folio", "nautilus");
+  const root = join(temporary, "catalogs", "nautilus");
   const registryPath = join(temporary, "config", "catalogs.json");
   const work = join(temporary, "work");
   const remote = join(temporary, "nautilus.git");
@@ -347,6 +347,24 @@ const CASES: Record<string, Case[]> = {
     {
       name: "input error",
       argv: fixed("set", "alpha-app", "--data", "{"),
+    },
+  ],
+  catalog: [
+    { name: "list", argv: fixed("catalog", "list") },
+    {
+      name: "list with a catalog inside the Charts root",
+      argv: fixed("catalog", "list"),
+      setup: ({ temporary, projectRoot, registryPath }) => {
+        const path = join(projectRoot, "catalogs", "inner");
+        const remote = join(temporary, "inner.git");
+        execFileSync("git", ["init", "--bare", "--quiet", remote]);
+        new CatalogGitCli().initialize(path, remote);
+        new FileCatalogRegistry(registryPath).register({ name: "inner", path, remote });
+      },
+    },
+    {
+      name: "create inside the Charts root",
+      argv: ({ temporary, projectRoot }) => ["catalog", "create", "work", "--path", join(projectRoot, "work"), "--remote", join(temporary, "work.git")],
     },
   ],
   usage: [

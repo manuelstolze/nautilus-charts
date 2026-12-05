@@ -13,7 +13,7 @@ A Git repository registered in Charts. It belongs to at most one System and one 
 _Avoid_: Repo, project, codebase
 
 **Named catalog**:
-A named set of System, Repository, and External entries, such as `work` or `private`. A Repository belongs to one Named catalog, and entry IDs are unique across all Named catalogs.
+A named set of System, Repository, and External entries, such as `services` or `legacy`. A Repository belongs to one Named catalog, and entry IDs are unique across all Named catalogs.
 _Avoid_: Volume, shelf, profile
 
 **Independent repository**:
@@ -74,10 +74,6 @@ _Avoid_: Repository owner (for this meaning), owner (unqualified)
 **Local path**:
 A folder on one machine where Charts finds a Repository or a Named catalog. Each machine records its own.
 _Avoid_: Checkout, working copy, clone, main local copy
-
-**Folio**:
-The `folio/` folder in the Charts root that holds the local repositories of Named catalogs, one child folder per catalog, for example `folio/work/`. A Folio is not itself a Named catalog, and the Charts source repository ignores it.
-_Avoid_: Catalog folder, catalogs directory, workspace
 
 **Path map**:
 The machine-local file `<catalog>/local/paths.toml` of one Named catalog that maps Repository IDs to their Local paths. Git ignores it, and it is never synced.

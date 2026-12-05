@@ -73,7 +73,7 @@ function snapshotFiles(): Record<string, string> {
 
 beforeEach(() => {
   temporary = mkdtempSync(join(tmpdir(), "charts-remove-keys-"));
-  catalog = join(temporary, "folio", "shop");
+  catalog = join(temporary, "catalogs", "shop");
   registryPath = join(temporary, "config", "catalogs.json");
   const remote = join(temporary, "shop.git");
   execFileSync("git", ["init", "--bare", "--quiet", remote]);
