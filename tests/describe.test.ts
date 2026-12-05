@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, test } from "node:test";
-import { COMMANDS, describeModule, helpText } from "../src/adapters/cli.ts";
+import { COMMANDS, describeModule, helpText, type CommandName, type CommandSpec } from "../src/adapters/cli.ts";
 import { ERROR_CODES } from "../src/domain/errors.ts";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -200,4 +200,60 @@ describe("version", () => {
   test("the help text lists --version", () => {
     assert.match(helpText(), /charts --version \[--json\]/);
   });
+});
+
+/** Valid positional arguments for each command, so that only the options decide whether parsing succeeds. */
+const POSITIONAL: Record<CommandName, string[]> = {
+  find: [],
+  show: ["alpha"],
+  deps: ["alpha"],
+  rdeps: ["alpha"],
+  check: [],
+  add: ["repository", "alpha-app"],
+  set: ["alpha-app"],
+  catalog: ["create", "main"],
+  describe: [],
+};
+
+/** A valid value for each option; an option without one gets a plain word. */
+const OPTION_VALUES: Record<string, string> = {
+  catalog: "main",
+  data: '{"name":"Alpha App"}',
+  "local-path": "/work/alpha-app",
+  "new-tag": "web=Web apps.",
+  system: "alpha",
+  tag: "web",
+  status: "active",
+  owner: "Team Alpha",
+  path: "/work/catalogs/main",
+  remote: "https://example.com/catalogs/main.git",
+};
+
+function listedOptions(spec: CommandSpec): string[] {
+  return Object.keys((spec.options as { properties?: Record<string, unknown> }).properties ?? {});
+}
+
+function optionArgs(names: string[]): string[] {
+  return names.flatMap((name) => [`--${name}`, OPTION_VALUES[name] ?? "value"]);
+}
+
+/** The parser's error for an option it does not know; describe takes no arguments at all. */
+function rejection(name: string): RegExp {
+  return new RegExp(`unknown option: --${name}$|describe takes no arguments$`);
+}
+
+describe("the COMMANDS table drives the parser", () => {
+  const everyOption = [...new Set(COMMANDS.flatMap(listedOptions))];
+
+  for (const spec of COMMANDS) {
+    test(`${spec.name} accepts exactly the options its table entry lists`, () => {
+      const listed = listedOptions(spec);
+      const parsed = spec.parse([...POSITIONAL[spec.name], ...optionArgs(listed)]);
+      assert.equal(parsed.command, spec.name);
+      for (const name of everyOption.filter((option) => !listed.includes(option))) {
+        assert.throws(() => spec.parse([...POSITIONAL[spec.name], ...optionArgs([...listed, name])]), rejection(name));
+      }
+      assert.throws(() => spec.parse([...POSITIONAL[spec.name], ...optionArgs([...listed, "not-listed"])]), rejection("not-listed"));
+    });
+  }
 });
