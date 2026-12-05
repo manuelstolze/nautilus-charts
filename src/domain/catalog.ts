@@ -18,9 +18,9 @@ export type Snapshot = {
 export type NamedCatalogSnapshot = { name: string; snapshot: Snapshot };
 export type CatalogIndexOptions = {
   /** The catalog that owns the primary snapshot. */
-  catalogName?: string;
+  catalogName?: string | undefined;
   /** Other registered catalogs that are available for global ID lookups. */
-  catalogs?: readonly NamedCatalogSnapshot[];
+  catalogs?: readonly NamedCatalogSnapshot[] | undefined;
 };
 
 export class CatalogIndex {
@@ -75,8 +75,9 @@ export class CatalogIndex {
   }
 
   unreadableCatalogs(): NamedCatalogSnapshot[] {
-    return this.loadedCatalogs.filter((catalog): catalog is NamedCatalogSnapshot =>
-      catalog.name !== undefined && catalog.snapshot.loadErrors.length > 0
+    return this.loadedCatalogs.filter(
+      (catalog): catalog is NamedCatalogSnapshot =>
+        catalog.name !== undefined && catalog.snapshot.loadErrors.length > 0,
     );
   }
 

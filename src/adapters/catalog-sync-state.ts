@@ -30,13 +30,18 @@ export class FileCatalogSyncState {
   }
 
   markAttemptedAt(name: string, timestamp: number): void {
-    if (!Number.isSafeInteger(timestamp) || timestamp < 0) throw new Error("catalog sync time must be a non-negative integer");
+    if (!Number.isSafeInteger(timestamp) || timestamp < 0)
+      throw new Error("catalog sync time must be a non-negative integer");
     const state = this.load();
     state.lastAttemptedAt[name] = timestamp;
     mkdirSync(dirname(this.path), { recursive: true });
     const temporaryPath = `${this.path}.${randomUUID()}.tmp`;
     try {
-      writeFileSync(temporaryPath, `${JSON.stringify(state, null, 2)}\n`, { encoding: "utf8", flag: "wx", mode: 0o600 });
+      writeFileSync(temporaryPath, `${JSON.stringify(state, null, 2)}\n`, {
+        encoding: "utf8",
+        flag: "wx",
+        mode: 0o600,
+      });
       renameSync(temporaryPath, this.path);
     } finally {
       if (existsSync(temporaryPath)) unlinkSync(temporaryPath);
@@ -50,7 +55,7 @@ export class FileCatalogSyncState {
       value = JSON.parse(readFileSync(this.path, "utf8"));
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
-      throw new Error(`cannot read catalog sync state: ${reason}`);
+      throw new Error(`cannot read catalog sync state: ${reason}`, { cause: error });
     }
     if (!isRecord(value) || value.version !== 1 || !isRecord(value.lastAttemptedAt)) {
       throw new Error("catalog sync state has an invalid format");

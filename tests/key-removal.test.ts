@@ -35,13 +35,22 @@ describe("TOML field removal", () => {
 describe("key removal plan", () => {
   test("plans the keyed entries and skips entries without a key", () => {
     const plan = planKeyRemoval([
-      { id: "shop-app", file: "repositories/shop-app.toml", text: 'description = "App."\n# key comment\nkey = "SHP"\n' },
+      {
+        id: "shop-app",
+        file: "repositories/shop-app.toml",
+        text: 'description = "App."\n# key comment\nkey = "SHP"\n',
+      },
       { id: "plain", file: "repositories/plain.toml", text: 'description = "Plain."\n' },
       { id: "shop-lib", file: "repositories/shop-lib.toml", text: 'description = "Lib."\nkey = "LIB" # copied\n' },
     ]);
     assert.deepEqual(plan, {
       removals: [
-        { id: "shop-app", file: "repositories/shop-app.toml", key: "SHP", text: 'description = "App."\n# key comment\n' },
+        {
+          id: "shop-app",
+          file: "repositories/shop-app.toml",
+          key: "SHP",
+          text: 'description = "App."\n# key comment\n',
+        },
         { id: "shop-lib", file: "repositories/shop-lib.toml", key: "LIB", text: 'description = "Lib."\n' },
       ],
       errors: [],

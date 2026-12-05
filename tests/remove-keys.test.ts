@@ -14,8 +14,10 @@ import { FileCatalogRegistry } from "../src/adapters/catalog-registry.ts";
 // catalog from the machine's registry.
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const KEYED_APP = '# Shop application.\ndescription = "Shop application."\n# The old change ID prefix.\nkey = "SHP"\nsystem = "shop"\n';
-const KEYED_LIB = 'name = "Shop Library"\ndescription = "Shop library."\nkey = "LIB" # copied to the Logbook\n\nsystem = "shop"\n';
+const KEYED_APP =
+  '# Shop application.\ndescription = "Shop application."\n# The old change ID prefix.\nkey = "SHP"\nsystem = "shop"\n';
+const KEYED_LIB =
+  'name = "Shop Library"\ndescription = "Shop library."\nkey = "LIB" # copied to the Logbook\n\nsystem = "shop"\n';
 const PLAIN = 'description = "Plain tool."\n';
 const SYSTEM = 'description = "Shop system."\n';
 
@@ -66,8 +68,9 @@ function check(): number {
 
 function snapshotFiles(): Record<string, string> {
   return Object.fromEntries(
-    ["repositories/shop-app.toml", "repositories/shop-lib.toml", "repositories/plain.toml", "systems/shop.toml"]
-      .map((file) => [file, readFileSync(join(catalog, file), "utf8")]),
+    ["repositories/shop-app.toml", "repositories/shop-lib.toml", "repositories/plain.toml", "systems/shop.toml"].map(
+      (file) => [file, readFileSync(join(catalog, file), "utf8")],
+    ),
   );
 }
 
@@ -125,10 +128,14 @@ describe("remove-keys script", () => {
       .split("\n")
       .filter((line) => /^[+-]/.test(line) && !/^(\+\+\+|---) /.test(line));
     assert.deepEqual(changed, ['-key = "SHP"', '-key = "LIB" # copied to the Logbook']);
-    assert.equal(readFileSync(join(catalog, "repositories/shop-app.toml"), "utf8"),
-      '# Shop application.\ndescription = "Shop application."\n# The old change ID prefix.\nsystem = "shop"\n');
-    assert.equal(readFileSync(join(catalog, "repositories/shop-lib.toml"), "utf8"),
-      'name = "Shop Library"\ndescription = "Shop library."\n\nsystem = "shop"\n');
+    assert.equal(
+      readFileSync(join(catalog, "repositories/shop-app.toml"), "utf8"),
+      '# Shop application.\ndescription = "Shop application."\n# The old change ID prefix.\nsystem = "shop"\n',
+    );
+    assert.equal(
+      readFileSync(join(catalog, "repositories/shop-lib.toml"), "utf8"),
+      'name = "Shop Library"\ndescription = "Shop library."\n\nsystem = "shop"\n',
+    );
     assert.equal(readFileSync(join(catalog, "repositories/plain.toml"), "utf8"), PLAIN);
     assert.equal(git("status", "--porcelain"), "");
     assert.equal(check(), 0);
@@ -151,10 +158,19 @@ describe("remove-keys script", () => {
   });
 
   test("refuses missing, repeated, and unknown arguments and unknown catalogs", () => {
-    for (const argv of [[], ["--apply"], ["--catalog"], ["--catalog", "shop", "--catalog", "shop"], ["--catalog", "shop", "--force"]]) {
+    for (const argv of [
+      [],
+      ["--apply"],
+      ["--catalog"],
+      ["--catalog", "shop", "--catalog", "shop"],
+      ["--catalog", "shop", "--force"],
+    ]) {
       const result = run(...argv);
       assert.equal(result.status, 1, JSON.stringify(argv));
-      assert.ok(result.errors.some((line) => line.startsWith("usage: npm run remove-keys")), JSON.stringify(argv));
+      assert.ok(
+        result.errors.some((line) => line.startsWith("usage: npm run remove-keys")),
+        JSON.stringify(argv),
+      );
     }
     const unknown = run("--catalog", "other");
     assert.equal(unknown.status, 2);

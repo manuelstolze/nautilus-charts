@@ -1,5 +1,13 @@
 import { CatalogIndex } from "./catalog.ts";
-import { entryJson, entryName, isString, TICKET_KEY_PATTERN, validDependencies, type Data, type Entry } from "./entry.ts";
+import {
+  entryJson,
+  entryName,
+  isString,
+  TICKET_KEY_PATTERN,
+  validDependencies,
+  type Data,
+  type Entry,
+} from "./entry.ts";
 import type { LocalPathFacts } from "./validation.ts";
 
 /** Shows an entry. A repository's local path is shown only when its check passed. */
@@ -63,7 +71,8 @@ export function dependenciesFor(index: CatalogIndex, entry: Entry): Data {
   if (entry.kind === "repository") {
     return { id: entry.id, type: entry.kind, dependencies: repositoryDependencies(index, entry) };
   }
-  const members = index.entriesFor("repository")
+  const members = index
+    .entriesFor("repository")
     .filter((repository) => repository.data.system === entry.id)
     .sort((left, right) => left.id.localeCompare(right.id));
   const dependencies: Data[] = [];
@@ -92,7 +101,8 @@ export function reverseDependencies(index: CatalogIndex, entry: Entry): Data {
   let targetIds = new Set([entry.id]);
   if (entry.kind === "system") {
     targetIds = new Set(
-      index.entriesFor("repository")
+      index
+        .entriesFor("repository")
         .filter((repository) => repository.data.system === entry.id)
         .map((repository) => repository.id),
     );
@@ -109,7 +119,9 @@ export function reverseDependencies(index: CatalogIndex, entry: Entry): Data {
     .map((item) => ({ id: item.id, type: item.kind, name: entryName(item) }));
 
   if (entry.kind === "system") {
-    for (const [systemId, targets] of [...index.systemEdges().entries()].sort(([left], [right]) => left.localeCompare(right))) {
+    for (const [systemId, targets] of [...index.systemEdges().entries()].sort(([left], [right]) =>
+      left.localeCompare(right),
+    )) {
       const repositories = targets.get(entry.id);
       if (!repositories) continue;
       const source = index.get(systemId);

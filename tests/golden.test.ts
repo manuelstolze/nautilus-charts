@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,7 +27,12 @@ const GOLDEN_DIR = join(REPO_ROOT, "tests/golden");
 const UPDATE = process.env.UPDATE_GOLDEN === "1";
 
 type Fixture = { temporary: string; root: string; projectRoot: string; registryPath: string; work: string };
-type Case = { name: string; argv: (fixture: Fixture) => string[]; setup?: (fixture: Fixture) => void; files?: string[] };
+type Case = {
+  name: string;
+  argv: (fixture: Fixture) => string[];
+  setup?: (fixture: Fixture) => void;
+  files?: string[];
+};
 
 function write(root: string, relativePath: string, content: string): void {
   const path = join(root, relativePath);
@@ -25,7 +40,20 @@ function write(root: string, relativePath: string, content: string): void {
   writeFileSync(path, content, "utf8");
   if (!relativePath.startsWith("local/")) {
     execFileSync("git", ["-C", root, "add", "--", relativePath]);
-    execFileSync("git", ["-C", root, "-c", "user.name=Charts Test", "-c", "user.email=charts@example.com", "commit", "--quiet", "-m", "Fixture update", "--", relativePath]);
+    execFileSync("git", [
+      "-C",
+      root,
+      "-c",
+      "user.name=Charts Test",
+      "-c",
+      "user.email=charts@example.com",
+      "commit",
+      "--quiet",
+      "-m",
+      "Fixture update",
+      "--",
+      relativePath,
+    ]);
   }
 }
 
@@ -74,7 +102,10 @@ function makeFixture(): Fixture {
   return { temporary, root, projectRoot, registryPath, work };
 }
 
-const fixed = (...argv: string[]) => () => argv;
+const fixed =
+  (...argv: string[]) =>
+  () =>
+    argv;
 
 const CASES: Record<string, Case[]> = {
   find: [
@@ -94,23 +125,25 @@ const CASES: Record<string, Case[]> = {
     {
       name: "repository with install and check commands",
       argv: fixed("show", "alpha-app"),
-      setup: ({ root }) => write(
-        root,
-        "repositories/alpha-app.toml",
-        'name = "Alpha App"\ndescription = "Alpha application."\nsystem = "alpha"\n' +
-          'owner = "Team Alpha"\ntags = ["utility"]\nremote = "https://example.com/shop/alpha-app.git"\n' +
-          'default-branch = "main"\ninstall-command = "npm ci"\ncheck-command = "npm run check"\n' +
-          'depends-on = [{ id = "beta-lib", via = "npm" }, { id = "stripe", via = "API" }]\n',
-      ),
+      setup: ({ root }) =>
+        write(
+          root,
+          "repositories/alpha-app.toml",
+          'name = "Alpha App"\ndescription = "Alpha application."\nsystem = "alpha"\n' +
+            'owner = "Team Alpha"\ntags = ["utility"]\nremote = "https://example.com/shop/alpha-app.git"\n' +
+            'default-branch = "main"\ninstall-command = "npm ci"\ncheck-command = "npm run check"\n' +
+            'depends-on = [{ id = "beta-lib", via = "npm" }, { id = "stripe", via = "API" }]\n',
+        ),
     },
     {
       name: "repository with an inherited ticket key",
       argv: fixed("show", "alpha-app"),
-      setup: ({ root }) => write(
-        root,
-        "systems/alpha.toml",
-        'name = "Alpha"\ndescription = "Alpha system."\nowner = "Team Alpha"\nticket-key = "ABC"\n',
-      ),
+      setup: ({ root }) =>
+        write(
+          root,
+          "systems/alpha.toml",
+          'name = "Alpha"\ndescription = "Alpha system."\nowner = "Team Alpha"\nticket-key = "ABC"\n',
+        ),
     },
     { name: "repository with no path configured", argv: fixed("show", "beta-lib") },
     { name: "external", argv: fixed("show", "stripe") },
@@ -118,12 +151,21 @@ const CASES: Record<string, Case[]> = {
     {
       name: "repository with a missing path",
       argv: fixed("show", "alpha-app"),
-      setup: ({ root, work }) => write(root, "local/paths.toml", `alpha-app = ${JSON.stringify(join(work, "absent"))}\n`),
+      setup: ({ root, work }) =>
+        write(root, "local/paths.toml", `alpha-app = ${JSON.stringify(join(work, "absent"))}\n`),
     },
     {
       name: "repository with a remote mismatch",
       argv: fixed("show", "alpha-app"),
-      setup: ({ work }) => execFileSync("git", ["-C", join(work, "alpha-app"), "remote", "set-url", "origin", "https://example.com/other.git"]),
+      setup: ({ work }) =>
+        execFileSync("git", [
+          "-C",
+          join(work, "alpha-app"),
+          "remote",
+          "set-url",
+          "origin",
+          "https://example.com/other.git",
+        ]),
     },
     {
       name: "repository path that is not a Git root",
@@ -169,7 +211,7 @@ const CASES: Record<string, Case[]> = {
       setup: ({ root }) => {
         write(root, "systems/broken.toml", "description = [\n");
         write(root, "systems/unknown.toml", 'description = "Extra field."\nextra = true\n');
-        write(root, "externals/no-description.toml", 'provider = 4\nkind = false\n');
+        write(root, "externals/no-description.toml", "provider = 4\nkind = false\n");
         write(root, "repositories/Bad_ID.toml", 'description = "Bad ID."\n');
         write(root, "repositories/stripe.toml", 'description = "Duplicate ID across types."\n');
         write(root, "repositories/keyed.toml", 'description = "Keyed."\nkey = "ABC"\n');
@@ -180,7 +222,11 @@ const CASES: Record<string, Case[]> = {
             'remote = "https://user:token@example.com/messy.git"\n' +
             'depends-on = [{ id = "messy" }, { id = "missing-repo" }, { id = "alpha", extra = 1, via = 4 }, "text", { via = "x" }]\n',
         );
-        write(root, "repositories/bad-lists.toml", 'description = "Bad lists."\nsystem = 3\ntags = "utility"\ndepends-on = "beta-lib"\n');
+        write(
+          root,
+          "repositories/bad-lists.toml",
+          'description = "Bad lists."\nsystem = 3\ntags = "utility"\ndepends-on = "beta-lib"\n',
+        );
         write(root, "tags.toml", 'utility = "Shared tools."\nlibrary = 3\n');
       },
     },
@@ -190,7 +236,11 @@ const CASES: Record<string, Case[]> = {
       setup: ({ root, work }) => {
         gitRepository(join(work, "beta-lib"));
         mkdirSync(join(work, "plain"), { recursive: true });
-        write(root, "repositories/beta-lib.toml", 'description = "Beta library."\nsystem = "beta"\nremote = "ssh://example.com/beta.git"\n');
+        write(
+          root,
+          "repositories/beta-lib.toml",
+          'description = "Beta library."\nsystem = "beta"\nremote = "ssh://example.com/beta.git"\n',
+        );
         write(
           root,
           "local/paths.toml",
@@ -218,13 +268,22 @@ const CASES: Record<string, Case[]> = {
   add: [
     {
       name: "system success",
-      argv: fixed("add", "system", "new-system", "--data", '{"description":"Line one.\\nLine two.","name":"Quoted \\"System\\"","status":"planned"}'),
+      argv: fixed(
+        "add",
+        "system",
+        "new-system",
+        "--data",
+        '{"description":"Line one.\\nLine two.","name":"Quoted \\"System\\"","status":"planned"}',
+      ),
       files: ["systems/new-system.toml"],
     },
     {
       name: "repository success with a local path",
       argv: ({ work }) => [
-        "add", "repository", "new-repo", "--data",
+        "add",
+        "repository",
+        "new-repo",
+        "--data",
         JSON.stringify({
           "depends-on": [{ id: "beta-lib", via: "npm package" }, { id: "stripe" }],
           tags: ["library", "utility"],
@@ -235,14 +294,23 @@ const CASES: Record<string, Case[]> = {
           "install-command": "npm ci",
           "check-command": "npm run check",
         }),
-        "--local-path", join(work, "new-repo"),
+        "--local-path",
+        join(work, "new-repo"),
       ],
       setup: ({ work }) => gitRepository(join(work, "new-repo"), "https://example.com/shop/new-repo.git"),
       files: ["repositories/new-repo.toml", "local/paths.toml"],
     },
     {
       name: "repository success creating the local paths file",
-      argv: ({ work }) => ["add", "repository", "fresh-repo", "--data", '{"description":"Fresh."}', "--local-path", join(work, "fresh-repo")],
+      argv: ({ work }) => [
+        "add",
+        "repository",
+        "fresh-repo",
+        "--data",
+        '{"description":"Fresh."}',
+        "--local-path",
+        join(work, "fresh-repo"),
+      ],
       setup: ({ root, work }) => {
         unlinkSync(join(root, "local/paths.toml"));
         gitRepository(join(work, "fresh-repo"));
@@ -251,20 +319,38 @@ const CASES: Record<string, Case[]> = {
     },
     {
       name: "external success with a deprecated dependency warning",
-      argv: fixed("add", "external", "new-api", "--data", '{"kind":"saas","provider":"example","description":"New API."}'),
-      setup: ({ root }) => write(root, "repositories/delta-app.toml", 'description = "Delta."\ndepends-on = [{ id = "gamma-app" }]\n'),
+      argv: fixed(
+        "add",
+        "external",
+        "new-api",
+        "--data",
+        '{"kind":"saas","provider":"example","description":"New API."}',
+      ),
+      setup: ({ root }) =>
+        write(root, "repositories/delta-app.toml", 'description = "Delta."\ndepends-on = [{ id = "gamma-app" }]\n'),
       files: ["externals/new-api.toml"],
     },
     {
       name: "invalid input",
       argv: fixed(
-        "add", "repository", "bad-input", "--data",
+        "add",
+        "repository",
+        "bad-input",
+        "--data",
         '{"description":"Bad.","key":"ABC","status":"paused","tags":["unknown"],"extra":1,"depends-on":[{"id":"alpha"},{"id":"old-api"}]}',
       ),
       files: ["repositories/bad-input.toml"],
     },
-    { name: "missing description", argv: fixed("add", "system", "no-description", "--data", '{"name":"No description"}'), files: ["systems/no-description.toml"] },
-    { name: "duplicate ID", argv: fixed("add", "external", "alpha-app", "--data", '{"description":"Duplicate."}'), files: ["externals/alpha-app.toml"] },
+    {
+      name: "missing description",
+      argv: fixed("add", "system", "no-description", "--data", '{"name":"No description"}'),
+      files: ["systems/no-description.toml"],
+    },
+    {
+      name: "duplicate ID",
+      argv: fixed("add", "external", "alpha-app", "--data", '{"description":"Duplicate."}'),
+      files: ["externals/alpha-app.toml"],
+    },
     {
       name: "duplicate ID in an unreadable entry",
       argv: fixed("add", "system", "broken", "--data", '{"description":"Duplicate."}'),
@@ -279,14 +365,27 @@ const CASES: Record<string, Case[]> = {
     },
     {
       name: "failed validation with rollback of an existing map",
-      argv: ({ work }) => ["add", "repository", "rollback-repo", "--data", '{"description":"Rollback."}', "--local-path", join(work, "absent")],
+      argv: ({ work }) => [
+        "add",
+        "repository",
+        "rollback-repo",
+        "--data",
+        '{"description":"Rollback."}',
+        "--local-path",
+        join(work, "absent"),
+      ],
       files: ["repositories/rollback-repo.toml", "local/paths.toml"],
     },
     {
       name: "failed validation with rollback of a new map",
       argv: ({ work }) => [
-        "add", "repository", "rollback-new", "--data",
-        '{"description":"Rollback.","remote":"https://example.com/wanted.git"}', "--local-path", join(work, "mismatch"),
+        "add",
+        "repository",
+        "rollback-new",
+        "--data",
+        '{"description":"Rollback.","remote":"https://example.com/wanted.git"}',
+        "--local-path",
+        join(work, "mismatch"),
       ],
       setup: ({ root, work }) => {
         unlinkSync(join(root, "local/paths.toml"));
@@ -302,21 +401,44 @@ const CASES: Record<string, Case[]> = {
     },
     {
       name: "invalid local paths file",
-      argv: ({ work }) => ["add", "repository", "map-error", "--data", '{"description":"Map error."}', "--local-path", join(work, "alpha-app")],
+      argv: ({ work }) => [
+        "add",
+        "repository",
+        "map-error",
+        "--data",
+        '{"description":"Map error."}',
+        "--local-path",
+        join(work, "alpha-app"),
+      ],
       setup: ({ root }) => write(root, "local/paths.toml", "alpha-app = [\n"),
       files: ["repositories/map-error.toml", "local/paths.toml"],
     },
     { name: "argument error: missing data", argv: fixed("add", "system", "no-data") },
     { name: "argument error: invalid JSON", argv: fixed("add", "system", "bad-json", "--data", "{") },
     { name: "argument error: not an object", argv: fixed("add", "system", "not-object", "--data", "[]") },
-    { name: "argument error: id in data", argv: fixed("add", "system", "with-id", "--data", '{"id":"x","description":"X."}') },
-    { name: "argument error: invalid type", argv: fixed("add", "service", "new-entry", "--data", '{"description":"X."}') },
+    {
+      name: "argument error: id in data",
+      argv: fixed("add", "system", "with-id", "--data", '{"id":"x","description":"X."}'),
+    },
+    {
+      name: "argument error: invalid type",
+      argv: fixed("add", "service", "new-entry", "--data", '{"description":"X."}'),
+    },
     { name: "argument error: invalid ID", argv: fixed("add", "system", "Bad_ID", "--data", '{"description":"X."}') },
     { name: "argument error: missing ID", argv: fixed("add", "system", "--data", '{"description":"X."}') },
-    { name: "argument error: local path for external", argv: fixed("add", "external", "ext", "--data", '{"description":"X."}', "--local-path", "/absent") },
-    { name: "argument error: empty local path", argv: fixed("add", "repository", "empty-path", "--data", '{"description":"X."}', "--local-path", "") },
+    {
+      name: "argument error: local path for external",
+      argv: fixed("add", "external", "ext", "--data", '{"description":"X."}', "--local-path", "/absent"),
+    },
+    {
+      name: "argument error: empty local path",
+      argv: fixed("add", "repository", "empty-path", "--data", '{"description":"X."}', "--local-path", ""),
+    },
     { name: "argument error: repeated data", argv: fixed("add", "system", "twice", "--data", "{}", "--data", "{}") },
-    { name: "argument error: repeated local path", argv: fixed("add", "repository", "twice", "--data", "{}", "--local-path", "/a", "--local-path", "/b") },
+    {
+      name: "argument error: repeated local path",
+      argv: fixed("add", "repository", "twice", "--data", "{}", "--local-path", "/a", "--local-path", "/b"),
+    },
     { name: "argument error: option without value", argv: fixed("add", "repository", "no-value", "--local-path") },
     { name: "argument error: unknown option", argv: fixed("add", "system", "unknown", "--force") },
   ],
@@ -328,10 +450,7 @@ const CASES: Record<string, Case[]> = {
     },
     {
       name: "set repository setup commands",
-      argv: fixed(
-        "set", "alpha-app", "--data",
-        '{"install-command":"npm ci","check-command":"npm run check"}',
-      ),
+      argv: fixed("set", "alpha-app", "--data", '{"install-command":"npm ci","check-command":"npm run check"}'),
       files: ["repositories/alpha-app.toml"],
     },
     {
@@ -364,7 +483,15 @@ const CASES: Record<string, Case[]> = {
     },
     {
       name: "create inside the Charts root",
-      argv: ({ temporary, projectRoot }) => ["catalog", "create", "work", "--path", join(projectRoot, "work"), "--remote", join(temporary, "work.git")],
+      argv: ({ temporary, projectRoot }) => [
+        "catalog",
+        "create",
+        "work",
+        "--path",
+        join(projectRoot, "work"),
+        "--remote",
+        join(temporary, "work.git"),
+      ],
     },
   ],
   usage: [
@@ -465,18 +592,22 @@ describe("golden output", () => {
   }
 
   test("find JSON includes repository setup commands", () => {
-    const actual = run({
-      name: "find repository setup commands",
-      argv: fixed("find"),
-      setup: ({ root }) => write(
-        root,
-        "repositories/alpha-app.toml",
-        'name = "Alpha App"\ndescription = "Alpha application."\nsystem = "alpha"\n' +
-          'owner = "Team Alpha"\ntags = ["utility"]\nremote = "https://example.com/shop/alpha-app.git"\n' +
-          'default-branch = "main"\ninstall-command = "npm ci"\ncheck-command = "npm run check"\n' +
-          'depends-on = [{ id = "beta-lib", via = "npm" }, { id = "stripe", via = "API" }]\n',
-      ),
-    }, true);
+    const actual = run(
+      {
+        name: "find repository setup commands",
+        argv: fixed("find"),
+        setup: ({ root }) =>
+          write(
+            root,
+            "repositories/alpha-app.toml",
+            'name = "Alpha App"\ndescription = "Alpha application."\nsystem = "alpha"\n' +
+              'owner = "Team Alpha"\ntags = ["utility"]\nremote = "https://example.com/shop/alpha-app.git"\n' +
+              'default-branch = "main"\ninstall-command = "npm ci"\ncheck-command = "npm run check"\n' +
+              'depends-on = [{ id = "beta-lib", via = "npm" }, { id = "stripe", via = "API" }]\n',
+          ),
+      },
+      true,
+    );
     assert.match(actual, /"install-command": "npm ci"/);
     assert.match(actual, /"check-command": "npm run check"/);
   });

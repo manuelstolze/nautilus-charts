@@ -1,4 +1,13 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { randomUUID } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { parse as parseToml } from "smol-toml";
@@ -33,10 +42,12 @@ function ioErrorReason(error: unknown): string {
 }
 
 function tomlTable(data: Data, order: string[] = Object.keys(data)): string {
-  return order
-    .filter((key) => Object.prototype.hasOwnProperty.call(data, key))
-    .map((key) => `${tomlKey(key)} = ${tomlValue(data[key])}`)
-    .join("\n") + "\n";
+  return (
+    order
+      .filter((key) => Object.prototype.hasOwnProperty.call(data, key))
+      .map((key) => `${tomlKey(key)} = ${tomlValue(data[key])}`)
+      .join("\n") + "\n"
+  );
 }
 
 function replaceTextFile(path: string, text: string): void {
@@ -62,9 +73,7 @@ type SidecarUpdate = {
   atomic: boolean;
   written: boolean;
 };
-type PreparedSidecars =
-  | { updates: SidecarUpdate[]; warnings: string[] }
-  | { errors: string[] };
+type PreparedSidecars = { updates: SidecarUpdate[]; warnings: string[] } | { errors: string[] };
 
 /** The catalog store on disk: TOML files under the catalog root. */
 export class TomlStore implements CatalogStore {
@@ -109,7 +118,14 @@ export class TomlStore implements CatalogStore {
         }
       }
       if (nextText !== previousText) {
-        updates.push({ label: "the local paths", path: localPathFile, previousText, nextText, atomic: false, written: false });
+        updates.push({
+          label: "the local paths",
+          path: localPathFile,
+          previousText,
+          nextText,
+          atomic: false,
+          written: false,
+        });
         if (replaced) warnings.push(localPathReplacementWarning(id));
       }
     }
@@ -174,7 +190,7 @@ export class TomlStore implements CatalogStore {
     try {
       text = readFileSync(join(this.templatesRoot, "templates", `${kind}.toml`), "utf8");
     } catch (error) {
-      throw new Error(ioErrorReason(error));
+      throw new Error(ioErrorReason(error), { cause: error });
     }
     const templateValue: unknown = parseToml(text);
     if (!isRecord(templateValue)) throw new Error(`the ${kind} template must contain a TOML table`);
@@ -210,7 +226,9 @@ export class TomlStore implements CatalogStore {
       if (!existsSync(folder)) continue;
       let files: string[];
       try {
-        files = readdirSync(folder).filter((file) => file.endsWith(".toml")).sort();
+        files = readdirSync(folder)
+          .filter((file) => file.endsWith(".toml"))
+          .sort();
       } catch (error) {
         snapshot.loadErrors.push(`cannot read ${kind} entries: ${ioErrorReason(error)}`);
         continue;
@@ -312,11 +330,11 @@ export class TomlStore implements CatalogStore {
     }
     const fields: Data = Object.create(null) as Data;
     for (const field of changedFields) {
-      if (Object.hasOwn(data, field)) Object.defineProperty(fields, field, { value: data[field], enumerable: true, writable: true });
+      if (Object.hasOwn(data, field))
+        Object.defineProperty(fields, field, { value: data[field], enumerable: true, writable: true });
     }
-    const updated = changedFields.length === 0
-      ? { text: previousEntryText }
-      : setTomlFields(previousEntryText, fields, order);
+    const updated =
+      changedFields.length === 0 ? { text: previousEntryText } : setTomlFields(previousEntryText, fields, order);
     if ("error" in updated) {
       const reasons = {
         "duplicate-field": "a field appears more than once",

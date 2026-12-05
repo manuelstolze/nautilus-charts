@@ -19,17 +19,20 @@ export function syncDueCatalogs(
     try {
       lastAttemptedAt = state.lastAttemptedAt(catalog.name);
     } catch {
+      // Any failure only costs an extra sync, and the warning reports it.
       warnings.push(`catalog ${JSON.stringify(catalog.name)} sync state could not be read; sync was attempted`);
     }
     if (lastAttemptedAt !== null && now - lastAttemptedAt < intervalMs) continue;
     try {
       git.syncRead(catalog.path, catalog.remote);
     } catch {
+      // A read works on local data when Git cannot sync, and the warning reports it.
       warnings.push(`catalog ${JSON.stringify(catalog.name)} could not sync; local data was kept`);
     }
     try {
       state.markAttemptedAt(catalog.name, now);
     } catch {
+      // Any failure only costs an extra sync next time, and the warning reports it.
       warnings.push(`catalog ${JSON.stringify(catalog.name)} sync time could not be saved`);
     }
   }

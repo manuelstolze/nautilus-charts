@@ -41,16 +41,21 @@ export function remoteHasCredentials(remote: string): boolean {
 function sameValue(left: unknown, right: unknown): boolean {
   if (Object.is(left, right)) return true;
   if (Array.isArray(left) || Array.isArray(right)) {
-    return Array.isArray(left) && Array.isArray(right)
-      && left.length === right.length
-      && left.every((value, index) => sameValue(value, right[index]));
+    return (
+      Array.isArray(left) &&
+      Array.isArray(right) &&
+      left.length === right.length &&
+      left.every((value, index) => sameValue(value, right[index]))
+    );
   }
   if (isRecord(left) || isRecord(right)) {
     if (!isRecord(left) || !isRecord(right)) return false;
     const leftKeys = Object.keys(left);
     const rightKeys = Object.keys(right);
-    return leftKeys.length === rightKeys.length
-      && leftKeys.every((key) => Object.hasOwn(right, key) && sameValue(left[key], right[key]));
+    return (
+      leftKeys.length === rightKeys.length &&
+      leftKeys.every((key) => Object.hasOwn(right, key) && sameValue(left[key], right[key]))
+    );
   }
   return false;
 }
@@ -78,11 +83,7 @@ export function validateNewTags(tags: Data, newTags: readonly NewTag[], entryTag
   return errors;
 }
 
-export function validateEntryData(
-  index: CatalogIndex,
-  entry: Entry,
-  seen: Map<string, Entry>,
-): Finding {
+export function validateEntryData(index: CatalogIndex, entry: Entry, seen: Map<string, Entry>): Finding {
   const errors: string[] = [];
   const warnings: string[] = [];
   const label = `${entry.kind} ${entry.id}`;
@@ -91,13 +92,18 @@ export function validateEntryData(
   if (prior) {
     const priorCatalog = index.catalogOf(prior);
     const currentCatalog = index.catalogOf(entry);
-    const catalogNote = priorCatalog !== undefined && currentCatalog !== undefined && priorCatalog !== currentCatalog
-      ? ` in catalog ${JSON.stringify(priorCatalog)}`
-      : "";
-    errors.push(`${label}: duplicate ID ${JSON.stringify(entry.id)}; also used by ${prior.kind} ${prior.id}${catalogNote}`);
+    const catalogNote =
+      priorCatalog !== undefined && currentCatalog !== undefined && priorCatalog !== currentCatalog
+        ? ` in catalog ${JSON.stringify(priorCatalog)}`
+        : "";
+    errors.push(
+      `${label}: duplicate ID ${JSON.stringify(entry.id)}; also used by ${prior.kind} ${prior.id}${catalogNote}`,
+    );
   } else seen.set(entry.id, entry);
 
-  const unknown = Object.keys(entry.data).filter((field) => !FIELDS[entry.kind].has(field)).sort();
+  const unknown = Object.keys(entry.data)
+    .filter((field) => !FIELDS[entry.kind].has(field))
+    .sort();
   if (unknown.length) errors.push(`${label}: unknown field(s): ${unknown.join(", ")}`);
   if (!("description" in entry.data)) errors.push(`${label}: missing required field: description`);
   else if (!isString(entry.data.description)) errors.push(`${label}: description must be a string`);
@@ -108,8 +114,10 @@ export function validateEntryData(
   if (entry.kind === "repository") {
     for (const field of ["install-command", "check-command"]) {
       const value = entry.data[field];
-      if (field in entry.data &&
-        (!isString(value) || value.trim().length === 0 || /[\r\n]/.test(value) || value.length > 200)) {
+      if (
+        field in entry.data &&
+        (!isString(value) || value.trim().length === 0 || /[\r\n]/.test(value) || value.length > 200)
+      ) {
         errors.push(`${label}: ${field} must be a non-empty single line of at most 200 characters`);
       }
     }
@@ -126,8 +134,11 @@ export function validateEntryData(
     errors.push(`${label}: remote must not contain credentials`);
   }
   const ticketKey = entry.data["ticket-key"];
-  if ((entry.kind === "system" || entry.kind === "repository") && ticketKey !== undefined &&
-    (!isString(ticketKey) || !TICKET_KEY_PATTERN.test(ticketKey))) {
+  if (
+    (entry.kind === "system" || entry.kind === "repository") &&
+    ticketKey !== undefined &&
+    (!isString(ticketKey) || !TICKET_KEY_PATTERN.test(ticketKey))
+  ) {
     errors.push(`${label}: ticket-key must be 2–10 characters: an uppercase letter, then uppercase letters or digits`);
   }
 
@@ -137,7 +148,8 @@ export function validateEntryData(
     errors.push(`${label}: system must be a string`);
   } else if (isString(systemId)) {
     const target = index.get(systemId);
-    if (!target || target.kind !== "system") errors.push(`${label}: system ${JSON.stringify(systemId)} does not name a system`);
+    if (!target || target.kind !== "system")
+      errors.push(`${label}: system ${JSON.stringify(systemId)} does not name a system`);
     else if (index.catalogOf(target) !== index.catalogOf(entry)) {
       errors.push(`${label}: system ${JSON.stringify(systemId)} names a system in another catalog`);
     }
@@ -148,7 +160,8 @@ export function validateEntryData(
     errors.push(`${label}: tags must be a list of strings`);
   } else {
     for (const tag of tags) {
-      if (!Object.hasOwn(index.snapshotFor(entry).tags, tag)) errors.push(`${label}: tag ${JSON.stringify(tag)} is not defined in the tag list`);
+      if (!Object.hasOwn(index.snapshotFor(entry).tags, tag))
+        errors.push(`${label}: tag ${JSON.stringify(tag)} is not defined in the tag list`);
     }
   }
 
@@ -163,7 +176,9 @@ export function validateEntryData(
       errors.push(`${dependencyLabel} must be a table`);
       continue;
     }
-    const extra = Object.keys(rawDependency).filter((field) => !["id", "via"].includes(field)).sort();
+    const extra = Object.keys(rawDependency)
+      .filter((field) => !["id", "via"].includes(field))
+      .sort();
     if (extra.length) errors.push(`${dependencyLabel} has unknown field(s): ${extra.join(", ")}`);
     const dependencyId = rawDependency.id;
     if (!isString(dependencyId)) {
@@ -175,8 +190,12 @@ export function validateEntryData(
     if (!target) {
       const unreadable = index.unreadableCatalogs();
       if (unreadable.length > 0) {
-        const details = unreadable.map(({ name, snapshot }) => `${JSON.stringify(name)}: ${snapshot.loadErrors.join("; ")}`).join(", ");
-        errors.push(`${dependencyLabel} cannot resolve ID ${JSON.stringify(dependencyId)} because registered catalog(s) could not be read: ${details}`);
+        const details = unreadable
+          .map(({ name, snapshot }) => `${JSON.stringify(name)}: ${snapshot.loadErrors.join("; ")}`)
+          .join(", ");
+        errors.push(
+          `${dependencyLabel} cannot resolve ID ${JSON.stringify(dependencyId)} because registered catalog(s) could not be read: ${details}`,
+        );
       } else {
         errors.push(`${dependencyLabel} ID ${JSON.stringify(dependencyId)} does not exist in any registered catalog`);
       }
@@ -193,10 +212,7 @@ export function validateEntryData(
 }
 
 /** The IDs already taken, for checking a new entry against the catalog. */
-export function validationMaps(
-  index: CatalogIndex,
-  excludeEntryId?: string,
-): { seen: Map<string, Entry> } {
+export function validationMaps(index: CatalogIndex, excludeEntryId?: string): { seen: Map<string, Entry> } {
   const seen = new Map<string, Entry>();
   let excluded = false;
   for (const entry of index.entries) {

@@ -29,12 +29,31 @@ describe("TOML field updates", () => {
 
   test("inserts missing fields in template order", () => {
     const cases = [
-      { text: 'description = "Text"\nremote = "https://example.com/a.git"\n', field: "key", order: ["key", "description", "remote"], expected: 'key = "ABC"\ndescription = "Text"\nremote = "https://example.com/a.git"\n' },
-      { text: 'description = "Text"\nremote = "https://example.com/a.git"\n', field: "system", order: ["description", "system", "remote"], expected: 'description = "Text"\nsystem = "shop"\nremote = "https://example.com/a.git"\n' },
-      { text: 'description = "Text"', field: "status", order: ["description", "status"], expected: 'description = "Text"\nstatus = "active"' },
+      {
+        text: 'description = "Text"\nremote = "https://example.com/a.git"\n',
+        field: "key",
+        order: ["key", "description", "remote"],
+        expected: 'key = "ABC"\ndescription = "Text"\nremote = "https://example.com/a.git"\n',
+      },
+      {
+        text: 'description = "Text"\nremote = "https://example.com/a.git"\n',
+        field: "system",
+        order: ["description", "system", "remote"],
+        expected: 'description = "Text"\nsystem = "shop"\nremote = "https://example.com/a.git"\n',
+      },
+      {
+        text: 'description = "Text"',
+        field: "status",
+        order: ["description", "status"],
+        expected: 'description = "Text"\nstatus = "active"',
+      },
     ];
     for (const item of cases) {
-      const result = setTomlFields(item.text, { [item.field]: item.field === "key" ? "ABC" : item.field === "system" ? "shop" : "active" }, item.order);
+      const result = setTomlFields(
+        item.text,
+        { [item.field]: item.field === "key" ? "ABC" : item.field === "system" ? "shop" : "active" },
+        item.order,
+      );
       assert.deepEqual(result, { text: item.expected });
     }
   });
@@ -138,7 +157,11 @@ describe("TOML mapping updates", () => {
       'new-repo = "/old-one"\n"new-repo" = "/old-two"\n',
     ];
     for (const original of cases) {
-      assert.deepEqual(upsertSingleLineMapping(original, "new-repo", 'new-repo = "/new"'), { error: "unsafe-mapping" }, original);
+      assert.deepEqual(
+        upsertSingleLineMapping(original, "new-repo", 'new-repo = "/new"'),
+        { error: "unsafe-mapping" },
+        original,
+      );
     }
   });
 });

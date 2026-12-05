@@ -110,7 +110,9 @@ class CatalogPathInspector implements GitInspector {
 function bridgeLookupError(index: CatalogIndex): ChartsError | null {
   const unreadable = index.unreadableCatalogs();
   if (unreadable.length === 0) return null;
-  const details = unreadable.map(({ name, snapshot }) => `${JSON.stringify(name)}: ${snapshot.loadErrors.join("; ")}`).join(", ");
+  const details = unreadable
+    .map(({ name, snapshot }) => `${JSON.stringify(name)}: ${snapshot.loadErrors.join("; ")}`)
+    .join(", ");
   return new ChartsError("external", `cannot search registered catalogs because they could not be read: ${details}`);
 }
 
@@ -147,22 +149,25 @@ export function buildPorts(options: Options, root: string, registry: FileCatalog
     }
   }
 
-  const related = includeRelated && registration
-    ? registrations.filter((catalog) => catalog.name !== registration!.name)
-    : options.catalogName && registration && ["add", "set", "check", "deps", "rdeps"].includes(options.command)
+  const related =
+    includeRelated && registration
       ? registrations.filter((catalog) => catalog.name !== registration!.name)
-      : [];
+      : options.catalogName && registration && ["add", "set", "check", "deps", "rdeps"].includes(options.command)
+        ? registrations.filter((catalog) => catalog.name !== registration!.name)
+        : [];
   const base = new TomlStore(registration!.path, root);
   const store = new IndexedCatalogStore(base, registration, related);
   const git = new CatalogPathInspector(registration!, registrations);
   return {
     store,
     git,
-    ...(registration ? {
-      catalogGit: new CatalogGitCli(),
-      catalogPath: registration.path,
-      catalogRemote: registration.remote,
-    } : {}),
+    ...(registration
+      ? {
+          catalogGit: new CatalogGitCli(),
+          catalogPath: registration.path,
+          catalogRemote: registration.remote,
+        }
+      : {}),
     catalogName: registration?.name,
     catalogs: [],
     allCatalogs,
@@ -181,7 +186,10 @@ function readSyncInterval(override?: number): number {
 
 function runCatalogCommand(options: Options, root: string, registry: FileCatalogRegistry): number {
   if (options.catalogAction === "list") {
-    const catalogs = catalogList(registry).map((catalog) => ({ ...catalog, inside_charts_root: isInsideRoot(root, catalog.path) }));
+    const catalogs = catalogList(registry).map((catalog) => ({
+      ...catalog,
+      inside_charts_root: isInsideRoot(root, catalog.path),
+    }));
     return renderCatalogList(options.json, catalogs);
   }
   const name = options.catalogName!;
@@ -204,8 +212,14 @@ function runCatalogCommand(options: Options, root: string, registry: FileCatalog
   const remote = options.remote!;
   const path = resolve(options.path!);
   if (isInsideRoot(root, path)) throw new ChartsError("usage", "a catalog must not lie inside the Charts root");
-  const existing = registry.list().find((catalog) => catalog.name === name || catalog.path === path || catalog.remote === remote);
-  if (existing) throw new ChartsError("usage", `catalog name, path, or remote is already registered as ${JSON.stringify(existing.name)}`);
+  const existing = registry
+    .list()
+    .find((catalog) => catalog.name === name || catalog.path === path || catalog.remote === remote);
+  if (existing)
+    throw new ChartsError(
+      "usage",
+      `catalog name, path, or remote is already registered as ${JSON.stringify(existing.name)}`,
+    );
   const catalogGit = new CatalogGitCli();
   if (options.catalogAction === "create") catalogGit.initialize(path, remote);
   else catalogGit.clone(path, remote);
@@ -214,7 +228,12 @@ function runCatalogCommand(options: Options, root: string, registry: FileCatalog
 }
 
 /** The command entry point. The optional paths support isolated local tests. */
-export function main(argv = process.argv.slice(2), root = ROOT, registryPath?: string, readSyncIntervalMs?: number): number {
+export function main(
+  argv = process.argv.slice(2),
+  root = ROOT,
+  registryPath?: string,
+  readSyncIntervalMs?: number,
+): number {
   const invocation = readInvocation(argv);
   if (invocation.help) return renderHelp();
   if (invocation.version) {
@@ -232,9 +251,9 @@ export function main(argv = process.argv.slice(2), root = ROOT, registryPath?: s
   }
   try {
     const resolvedRoot = resolve(root);
-    const localRegistryPath = registryPath ?? (resolvedRoot === ROOT
-      ? defaultCatalogRegistryPath()
-      : join(resolvedRoot, "local", "catalogs.json"));
+    const localRegistryPath =
+      registryPath ??
+      (resolvedRoot === ROOT ? defaultCatalogRegistryPath() : join(resolvedRoot, "local", "catalogs.json"));
     const registry = new FileCatalogRegistry(localRegistryPath);
     if (options.command === "catalog") return runCatalogCommand(options, resolvedRoot, registry);
     if (options.command === "describe") return renderDescribe(options.json, moduleInfo());
@@ -255,20 +274,26 @@ export function main(argv = process.argv.slice(2), root = ROOT, registryPath?: s
     }
     switch (options.command) {
       case "add":
-        return renderAdd(options.json, add(ports, {
-          kind: options.kind!,
-          id: options.id!,
-          data: options.data!,
-          localPath: options.localPath,
-          newTags: options.newTags,
-        }));
+        return renderAdd(
+          options.json,
+          add(ports, {
+            kind: options.kind!,
+            id: options.id!,
+            data: options.data!,
+            localPath: options.localPath,
+            newTags: options.newTags,
+          }),
+        );
       case "set":
-        return renderSet(options.json, set(ports, {
-          id: options.id!,
-          data: options.data,
-          localPath: options.localPath,
-          newTags: options.newTags,
-        }));
+        return renderSet(
+          options.json,
+          set(ports, {
+            id: options.id!,
+            data: options.data,
+            localPath: options.localPath,
+            newTags: options.newTags,
+          }),
+        );
       case "check":
         return renderCheck(options.json, check(ports));
       case "find": {
@@ -276,7 +301,11 @@ export function main(argv = process.argv.slice(2), root = ROOT, registryPath?: s
         if (!ports.allCatalogs) return renderFind(options.json, result);
         const index = new CatalogIndex(ports.store.load());
         const matches = index.entries.filter((entry) => entry.id === options.text);
-        if (matches.length > 1) throw new ChartsError("refused", `entry ID ${JSON.stringify(options.text)} is not unique across registered catalogs`);
+        if (matches.length > 1)
+          throw new ChartsError(
+            "refused",
+            `entry ID ${JSON.stringify(options.text)} is not unique across registered catalogs`,
+          );
         if (matches.length === 0) return renderFind(options.json, { entries: [] });
         const shown = show(ports, options.text!);
         return renderFind(options.json, { entries: [matches[0]] }, shown.ok ? shown.data : undefined);
@@ -285,7 +314,11 @@ export function main(argv = process.argv.slice(2), root = ROOT, registryPath?: s
         if (options.catalogName === undefined && ports.catalogName !== undefined) {
           const index = new CatalogIndex(ports.store.load());
           const duplicates = index.entries.filter((entry) => entry.id === options.id);
-          if (duplicates.length > 1) throw new ChartsError("refused", `entry ID ${JSON.stringify(options.id)} is not unique across registered catalogs`);
+          if (duplicates.length > 1)
+            throw new ChartsError(
+              "refused",
+              `entry ID ${JSON.stringify(options.id)} is not unique across registered catalogs`,
+            );
         }
         return renderShow(options.json, show(ports, options.id!));
       }

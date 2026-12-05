@@ -1,8 +1,9 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, realpathSync, statSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { isAbsolute, resolve } from "node:path";
 import { isString } from "../domain/entry.ts";
+import { existingRealPath } from "./files.ts";
 import type { IgnoreCheck, LocalPathFact } from "../domain/validation.ts";
 import type { GitInspector } from "../commands/ports.ts";
 
@@ -29,15 +30,14 @@ function gitRemotes(path: string): Set<string> {
 
 function localPathError(path: string, remote?: unknown): string | null {
   if (!existsSync(path)) return `path does not exist: ${path}`;
-  try {
-    if (!statSync(path).isDirectory()) return `not a Git repository root: ${path}`;
-  } catch {
-    return `cannot read local path: ${path}`;
-  }
+  // The path can vanish after existsSync; any failure other than a missing path is rethrown.
+  const stats = statSync(path, { throwIfNoEntry: false });
+  if (stats === undefined) return `cannot read local path: ${path}`;
+  if (!stats.isDirectory()) return `not a Git repository root: ${path}`;
   const gitRoot = gitOutput(path, "rev-parse", "--show-toplevel");
-  try {
-    if (!gitRoot || realpathSync(gitRoot) !== realpathSync(path)) return `not a Git repository root: ${path}`;
-  } catch {
+  const realGitRoot = gitRoot ? existingRealPath(gitRoot) : undefined;
+  const realRoot = existingRealPath(path);
+  if (realGitRoot === undefined || realRoot === undefined || realGitRoot !== realRoot) {
     return `not a Git repository root: ${path}`;
   }
   if (isString(remote) && !gitRemotes(path).has(remote)) return `remote does not match ${JSON.stringify(remote)}`;

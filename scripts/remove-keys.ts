@@ -52,7 +52,11 @@ export function main(argv = process.argv.slice(2), root = ROOT, registryPath?: s
   }
   try {
     const registry = new FileCatalogRegistry(registryPath ?? defaultCatalogRegistryPath());
-    const ports = buildPorts({ command: "check", json: false, catalogName: options.catalogName }, resolve(root), registry);
+    const ports = buildPorts(
+      { command: "check", json: false, catalogName: options.catalogName },
+      resolve(root),
+      registry,
+    );
     const catalogPath = ports.catalogPath!;
     const snapshot = ports.store.load();
     const sources = snapshot.entries
@@ -103,7 +107,9 @@ export function main(argv = process.argv.slice(2), root = ROOT, registryPath?: s
     } catch {
       console.error(`WARNING: catalog ${JSON.stringify(options.catalogName)} could not sync; local changes were kept`);
     }
-    console.log(`Removed ${plan.removals.length} key line(s) and committed in catalog ${JSON.stringify(options.catalogName)}`);
+    console.log(
+      `Removed ${plan.removals.length} key line(s) and committed in catalog ${JSON.stringify(options.catalogName)}`,
+    );
     return 0;
   } catch (error) {
     console.error(`ERROR: ${errorMessage(error)}`);

@@ -40,11 +40,22 @@ const BASE = [
   entry("repository", "alpha-app", {
     description: "Alpha application.",
     system: "alpha",
-    "depends-on": [{ id: "beta-lib", via: "npm" }, { id: "stripe", via: "API" }],
+    "depends-on": [
+      { id: "beta-lib", via: "npm" },
+      { id: "stripe", via: "API" },
+    ],
   }),
-  entry("repository", "alpha-tool", { description: "Alpha tool.", system: "alpha", "depends-on": [{ id: "beta-lib" }] }),
+  entry("repository", "alpha-tool", {
+    description: "Alpha tool.",
+    system: "alpha",
+    "depends-on": [{ id: "beta-lib" }],
+  }),
   entry("repository", "beta-lib", { description: "Beta library.", system: "beta" }),
-  entry("repository", "gamma-app", { description: "Gamma application.", system: "gamma", "depends-on": [{ id: "beta-lib" }] }),
+  entry("repository", "gamma-app", {
+    description: "Gamma application.",
+    system: "gamma",
+    "depends-on": [{ id: "beta-lib" }],
+  }),
   entry("external", "stripe", { description: "Payment service." }),
 ];
 
@@ -60,13 +71,16 @@ describe("validation", () => {
       { name: "constructor", description: "Existing own key." },
       { name: "unused-tag", description: "Not used." },
     ];
-    assert.deepEqual(validateNewTags(tags, newTags, ["data-pipeline", "Data_Pipeline", "toString", "utility", "constructor"]), [
-      'new tag "Data_Pipeline" must be lowercase kebab-case',
-      'new tag "toString" must be lowercase kebab-case',
-      'tag "utility" is already defined in the tag list',
-      'tag "constructor" is already defined in the tag list',
-      'new tag "unused-tag" is not used by the entry',
-    ]);
+    assert.deepEqual(
+      validateNewTags(tags, newTags, ["data-pipeline", "Data_Pipeline", "toString", "utility", "constructor"]),
+      [
+        'new tag "Data_Pipeline" must be lowercase kebab-case',
+        'new tag "toString" must be lowercase kebab-case',
+        'tag "utility" is already defined in the tag list',
+        'tag "constructor" is already defined in the tag list',
+        'new tag "unused-tag" is not used by the entry',
+      ],
+    );
     assert.deepEqual(validateNewTags(tags, [newTags[0]], ["data-pipeline"]), []);
   });
 
@@ -82,11 +96,14 @@ describe("validation", () => {
   });
 
   test("allows ticket-key on systems and repositories, but not externals", () => {
-    const { errors } = validateCatalog(snapshot([
-      entry("system", "alpha", { description: "Alpha system.", "ticket-key": "ABC" }),
-      entry("repository", "alpha-app", { description: "Alpha application.", "ticket-key": "ABC" }),
-      entry("external", "tracker", { description: "Tracker service.", "ticket-key": "ABC" }),
-    ]), NO_FACTS);
+    const { errors } = validateCatalog(
+      snapshot([
+        entry("system", "alpha", { description: "Alpha system.", "ticket-key": "ABC" }),
+        entry("repository", "alpha-app", { description: "Alpha application.", "ticket-key": "ABC" }),
+        entry("external", "tracker", { description: "Tracker service.", "ticket-key": "ABC" }),
+      ]),
+      NO_FACTS,
+    );
     assert.deepEqual(errors, ["external tracker: unknown field(s): ticket-key"]);
   });
 
@@ -101,28 +118,37 @@ describe("validation", () => {
       ]),
     ];
     const form = "ticket-key must be 2–10 characters: an uppercase letter, then uppercase letters or digits";
-    assert.deepEqual(validateCatalog(snapshot(entries), NO_FACTS).errors, invalidValues.flatMap((_, index) => [
-      `system bad-system-${index}: ${form}`,
-      `repository bad-repository-${index}: ${form}`,
-    ]));
+    assert.deepEqual(
+      validateCatalog(snapshot(entries), NO_FACTS).errors,
+      invalidValues.flatMap((_, index) => [
+        `system bad-system-${index}: ${form}`,
+        `repository bad-repository-${index}: ${form}`,
+      ]),
+    );
   });
 
   test("does not require ticket keys to be unique", () => {
-    const { errors } = validateCatalog(snapshot([
-      entry("system", "alpha", { description: "Alpha system.", "ticket-key": "ABC" }),
-      entry("system", "beta", { description: "Beta system.", "ticket-key": "ABC" }),
-      entry("repository", "alpha-app", { description: "Alpha app.", system: "alpha", "ticket-key": "ABC" }),
-      entry("repository", "ticket-owner", { description: "Ticket owner.", "ticket-key": "XYZ" }),
-    ]), NO_FACTS);
+    const { errors } = validateCatalog(
+      snapshot([
+        entry("system", "alpha", { description: "Alpha system.", "ticket-key": "ABC" }),
+        entry("system", "beta", { description: "Beta system.", "ticket-key": "ABC" }),
+        entry("repository", "alpha-app", { description: "Alpha app.", system: "alpha", "ticket-key": "ABC" }),
+        entry("repository", "ticket-owner", { description: "Ticket owner.", "ticket-key": "XYZ" }),
+      ]),
+      NO_FACTS,
+    );
     assert.deepEqual(errors, []);
   });
 
   test("checks IDs and rejects key as an unknown field", () => {
-    const { errors } = validateCatalog(snapshot([
-      entry("repository", "Bad_ID", { description: "Bad ID." }),
-      entry("repository", "first", { description: "First.", key: "ABC" }),
-      entry("system", "with-key", { description: "System key.", key: "SYS" }),
-    ]), NO_FACTS);
+    const { errors } = validateCatalog(
+      snapshot([
+        entry("repository", "Bad_ID", { description: "Bad ID." }),
+        entry("repository", "first", { description: "First.", key: "ABC" }),
+        entry("system", "with-key", { description: "System key.", key: "SYS" }),
+      ]),
+      NO_FACTS,
+    );
     assert.deepEqual(errors, [
       'repository Bad_ID: ID "Bad_ID" is not lowercase kebab-case',
       "repository first: unknown field(s): key",
@@ -131,44 +157,63 @@ describe("validation", () => {
   });
 
   test("accepts two repositories without keys", () => {
-    const { errors } = validateCatalog(snapshot([
-      entry("repository", "first", { description: "First." }),
-      entry("repository", "second", { description: "Second." }),
-    ]), NO_FACTS);
+    const { errors } = validateCatalog(
+      snapshot([
+        entry("repository", "first", { description: "First." }),
+        entry("repository", "second", { description: "Second." }),
+      ]),
+      NO_FACTS,
+    );
     assert.deepEqual(errors, []);
   });
 
   test("validates repository install and check commands", () => {
     const fields = ["install-command", "check-command"] as const;
     const invalidValues: unknown[] = ["", "  ", "npm\nci", "npm\rci", 12, "x".repeat(201)];
-    const entries = fields.flatMap((field) => invalidValues.map((value, index) =>
-      entry("repository", `${field === "install-command" ? "install" : "check"}-${index}`, {
-        description: "Command entry.", [field]: value,
-      }),
-    ));
-    const form = "must be a non-empty single line of at most 200 characters";
-    assert.deepEqual(validateCatalog(snapshot(entries), NO_FACTS).errors, fields.flatMap((field) =>
-      invalidValues.map((_, index) =>
-        `repository ${field === "install-command" ? "install" : "check"}-${index}: ${field} ${form}`,
+    const entries = fields.flatMap((field) =>
+      invalidValues.map((value, index) =>
+        entry("repository", `${field === "install-command" ? "install" : "check"}-${index}`, {
+          description: "Command entry.",
+          [field]: value,
+        }),
       ),
-    ));
+    );
+    const form = "must be a non-empty single line of at most 200 characters";
+    assert.deepEqual(
+      validateCatalog(snapshot(entries), NO_FACTS).errors,
+      fields.flatMap((field) =>
+        invalidValues.map(
+          (_, index) => `repository ${field === "install-command" ? "install" : "check"}-${index}: ${field} ${form}`,
+        ),
+      ),
+    );
 
-    const accepted = validateCatalog(snapshot([
-      entry("repository", "max-install", { description: "Maximum command.", "install-command": "x".repeat(200) }),
-      entry("repository", "max-check", { description: "Maximum command.", "check-command": "x".repeat(200) }),
-    ]), NO_FACTS);
+    const accepted = validateCatalog(
+      snapshot([
+        entry("repository", "max-install", { description: "Maximum command.", "install-command": "x".repeat(200) }),
+        entry("repository", "max-check", { description: "Maximum command.", "check-command": "x".repeat(200) }),
+      ]),
+      NO_FACTS,
+    );
     assert.deepEqual(accepted.errors, []);
   });
 
   test("systems and externals reject repository command fields as unknown", () => {
-    const { errors } = validateCatalog(snapshot([
-      entry("system", "system-commands", {
-        description: "System entry.", "install-command": "npm ci", "check-command": "npm test",
-      }),
-      entry("external", "external-commands", {
-        description: "External entry.", "install-command": "npm ci", "check-command": "npm test",
-      }),
-    ]), NO_FACTS);
+    const { errors } = validateCatalog(
+      snapshot([
+        entry("system", "system-commands", {
+          description: "System entry.",
+          "install-command": "npm ci",
+          "check-command": "npm test",
+        }),
+        entry("external", "external-commands", {
+          description: "External entry.",
+          "install-command": "npm ci",
+          "check-command": "npm test",
+        }),
+      ]),
+      NO_FACTS,
+    );
     assert.deepEqual(errors, [
       "system system-commands: unknown field(s): check-command, install-command",
       "external external-commands: unknown field(s): check-command, install-command",
@@ -176,12 +221,15 @@ describe("validation", () => {
   });
 
   test("checks unknown and missing fields, statuses, and tags", () => {
-    const { errors } = validateCatalog(snapshot([
-      entry("system", "extra", { description: "Extra.", extra: true, another: 1 }),
-      entry("external", "no-description", { provider: 4 }),
-      entry("repository", "paused", { description: "Paused.", status: "paused", tags: ["unknown", "utility"] }),
-      entry("repository", "bad-tags", { description: 5, tags: "utility" }),
-    ]), NO_FACTS);
+    const { errors } = validateCatalog(
+      snapshot([
+        entry("system", "extra", { description: "Extra.", extra: true, another: 1 }),
+        entry("external", "no-description", { provider: 4 }),
+        entry("repository", "paused", { description: "Paused.", status: "paused", tags: ["unknown", "utility"] }),
+        entry("repository", "bad-tags", { description: 5, tags: "utility" }),
+      ]),
+      NO_FACTS,
+    );
     assert.deepEqual(errors, [
       "system extra: unknown field(s): another, extra",
       "external no-description: missing required field: description",
@@ -197,31 +245,44 @@ describe("validation", () => {
     const inherited = ["toString", "constructor", "hasOwnProperty", "__proto__"];
     // A plain object built without a __proto__ literal, so no inherited name is an own key.
     const tags: Record<string, unknown> = { utility: "Shared tools." };
-    assert.deepEqual(inherited.filter((name) => Object.hasOwn(tags, name)), []);
-    const { errors } = validateCatalog(snapshot([
-      entry("repository", "tagged", { description: "Tagged.", tags: [...inherited, "utility"] }),
-    ], { tags }), NO_FACTS);
-    assert.deepEqual(errors, inherited.map((name) => `repository tagged: tag ${JSON.stringify(name)} is not defined in the tag list`));
+    assert.deepEqual(
+      inherited.filter((name) => Object.hasOwn(tags, name)),
+      [],
+    );
+    const { errors } = validateCatalog(
+      snapshot([entry("repository", "tagged", { description: "Tagged.", tags: [...inherited, "utility"] })], { tags }),
+      NO_FACTS,
+    );
+    assert.deepEqual(
+      errors,
+      inherited.map((name) => `repository tagged: tag ${JSON.stringify(name)} is not defined in the tag list`),
+    );
   });
 
   test("accepts an inherited name that the tags table defines as its own key", () => {
     const tags: Record<string, unknown> = { utility: "Shared tools." };
     Object.defineProperty(tags, "constructor", { value: "Builds things.", enumerable: true });
-    const { errors } = validateCatalog(snapshot([
-      entry("repository", "builder", { description: "Builder.", tags: ["constructor", "utility"] }),
-    ], { tags }), NO_FACTS);
+    const { errors } = validateCatalog(
+      snapshot([entry("repository", "builder", { description: "Builder.", tags: ["constructor", "utility"] })], {
+        tags,
+      }),
+      NO_FACTS,
+    );
     assert.deepEqual(errors, []);
   });
 
   test("checks system references, dependency references, and self-dependencies", () => {
-    const { errors } = validateCatalog(snapshot([
-      ...BASE,
-      entry("repository", "loop", {
-        description: "Loop.",
-        system: "missing-system",
-        "depends-on": [{ id: "loop" }, { id: "missing" }, { id: "alpha", extra: 1, via: 4 }, "text", { via: "x" }],
-      }),
-    ]), NO_FACTS);
+    const { errors } = validateCatalog(
+      snapshot([
+        ...BASE,
+        entry("repository", "loop", {
+          description: "Loop.",
+          system: "missing-system",
+          "depends-on": [{ id: "loop" }, { id: "missing" }, { id: "alpha", extra: 1, via: 4 }, "text", { via: "x" }],
+        }),
+      ]),
+      NO_FACTS,
+    );
     assert.deepEqual(errors, [
       'repository loop: system "missing-system" does not name a system',
       "repository loop: depends-on[0] cannot point to the same repository",
@@ -235,12 +296,15 @@ describe("validation", () => {
   });
 
   test("warns on dependencies to deprecated and archived entries", () => {
-    const result = validateCatalog(snapshot([
-      entry("repository", "old-lib", { description: "Old.", status: "deprecated" }),
-      entry("repository", "user", { description: "User.", "depends-on": [{ id: "old-lib" }, { id: "old-api" }] }),
-      entry("repository", "other-user", { description: "Other user.", "depends-on": [{ id: "old-lib" }] }),
-      entry("external", "old-api", { description: "Retired.", status: "archived" }),
-    ]), NO_FACTS);
+    const result = validateCatalog(
+      snapshot([
+        entry("repository", "old-lib", { description: "Old.", status: "deprecated" }),
+        entry("repository", "user", { description: "User.", "depends-on": [{ id: "old-lib" }, { id: "old-api" }] }),
+        entry("repository", "other-user", { description: "Other user.", "depends-on": [{ id: "old-lib" }] }),
+        entry("external", "old-api", { description: "Retired.", status: "archived" }),
+      ]),
+      NO_FACTS,
+    );
     assert.deepEqual(result, {
       errors: [],
       warnings: [
@@ -257,9 +321,12 @@ describe("validation", () => {
     assert.equal(remoteHasCredentials("https://example.com/repo.git?access_token=x"), true);
     assert.equal(remoteHasCredentials("ssh://git@example.com/repo.git"), false);
     assert.equal(remoteHasCredentials("git@example.com:repo.git"), false);
-    const { errors } = validateCatalog(snapshot([
-      entry("repository", "secret", { description: "Secret.", remote: "https://user:token@example.com/repo.git" }),
-    ]), NO_FACTS);
+    const { errors } = validateCatalog(
+      snapshot([
+        entry("repository", "secret", { description: "Secret.", remote: "https://user:token@example.com/repo.git" }),
+      ]),
+      NO_FACTS,
+    );
     assert.deepEqual(errors, ["repository secret: remote must not contain credentials"]);
   });
 
@@ -284,7 +351,9 @@ describe("validation", () => {
         localPaths: { "alpha-app": "/work/alpha-app", stripe: "/work/stripe", other: 5 },
       }),
       {
-        localPaths: new Map([["alpha-app", { resolved: "/work/alpha-app", error: "path does not exist: /work/alpha-app" }]]),
+        localPaths: new Map([
+          ["alpha-app", { resolved: "/work/alpha-app", error: "path does not exist: /work/alpha-app" }],
+        ]),
         localPathsIgnored: { ignored: false },
       },
     );
@@ -298,8 +367,14 @@ describe("validation", () => {
       "the local paths are not ignored by Git",
     ]);
     assert.deepEqual(
-      validateCatalog(snapshot([], { localPaths: null, localPathsExists: false }), { ...NO_FACTS, localPathsIgnored: { error: "spawn failed" } }),
-      { errors: ["could not check Git ignore rule: spawn failed"], warnings: ["the local paths are missing; local path checks were skipped"] },
+      validateCatalog(snapshot([], { localPaths: null, localPathsExists: false }), {
+        ...NO_FACTS,
+        localPathsIgnored: { error: "spawn failed" },
+      }),
+      {
+        errors: ["could not check Git ignore rule: spawn failed"],
+        warnings: ["the local paths are missing; local path checks were skipped"],
+      },
     );
   });
 });
@@ -356,10 +431,16 @@ describe("dependencies", () => {
   const index = new CatalogIndex(snapshot(BASE));
 
   test("derives system dependencies from repository dependencies", () => {
-    assert.deepEqual([...index.systemEdges()].map(([source, targets]) => [source, [...targets].map(([target, via]) => [target, [...via]])]), [
-      ["alpha", [["beta", ["alpha-app", "alpha-tool"]]]],
-      ["gamma", [["beta", ["gamma-app"]]]],
-    ]);
+    assert.deepEqual(
+      [...index.systemEdges()].map(([source, targets]) => [
+        source,
+        [...targets].map(([target, via]) => [target, [...via]]),
+      ]),
+      [
+        ["alpha", [["beta", ["alpha-app", "alpha-tool"]]]],
+        ["gamma", [["beta", ["gamma-app"]]]],
+      ],
+    );
   });
 
   test("lists a repository's dependencies", () => {
@@ -404,20 +485,22 @@ describe("dependencies", () => {
   });
 
   test("resolves ticket keys from repositories and their systems", () => {
-    const index = new CatalogIndex(snapshot([
-      entry("system", "alpha", { description: "Alpha.", "ticket-key": "ABC" }),
-      entry("system", "beta", { description: "Beta." }),
-      entry("system", "invalid-system", { description: "Invalid.", "ticket-key": "abc" }),
-      entry("external", "tracker", { description: "Tracker.", "ticket-key": "ABC" }),
-      entry("repository", "own", { description: "Own key.", system: "alpha", "ticket-key": "XYZ" }),
-      entry("repository", "inherited", { description: "Inherited key.", system: "alpha" }),
-      entry("repository", "independent", { description: "Independent." }),
-      entry("repository", "no-key", { description: "No system key.", system: "beta" }),
-      entry("repository", "missing-system", { description: "Missing system.", system: "missing" }),
-      entry("repository", "external-system", { description: "External system.", system: "tracker" }),
-      entry("repository", "invalid-system-key", { description: "Invalid system key.", system: "invalid-system" }),
-      entry("repository", "invalid-own", { description: "Invalid own key.", system: "alpha", "ticket-key": "abc" }),
-    ]));
+    const index = new CatalogIndex(
+      snapshot([
+        entry("system", "alpha", { description: "Alpha.", "ticket-key": "ABC" }),
+        entry("system", "beta", { description: "Beta." }),
+        entry("system", "invalid-system", { description: "Invalid.", "ticket-key": "abc" }),
+        entry("external", "tracker", { description: "Tracker.", "ticket-key": "ABC" }),
+        entry("repository", "own", { description: "Own key.", system: "alpha", "ticket-key": "XYZ" }),
+        entry("repository", "inherited", { description: "Inherited key.", system: "alpha" }),
+        entry("repository", "independent", { description: "Independent." }),
+        entry("repository", "no-key", { description: "No system key.", system: "beta" }),
+        entry("repository", "missing-system", { description: "Missing system.", system: "missing" }),
+        entry("repository", "external-system", { description: "External system.", system: "tracker" }),
+        entry("repository", "invalid-system-key", { description: "Invalid system key.", system: "invalid-system" }),
+        entry("repository", "invalid-own", { description: "Invalid own key.", system: "alpha", "ticket-key": "abc" }),
+      ]),
+    );
     assert.deepEqual(resolveTicketKey(index, index.get("own")!), { key: "XYZ", source: "repository" });
     assert.deepEqual(resolveTicketKey(index, index.get("inherited")!), { key: "ABC", source: "system" });
     for (const id of ["independent", "no-key", "missing-system", "external-system", "invalid-system-key"]) {
@@ -428,18 +511,28 @@ describe("dependencies", () => {
   });
 
   test("shows a local path only when its check passed", () => {
-    const withPaths = new CatalogIndex(snapshot(BASE, { localPaths: { "alpha-app": "~/alpha", "beta-lib": "/absent" } }));
+    const withPaths = new CatalogIndex(
+      snapshot(BASE, { localPaths: { "alpha-app": "~/alpha", "beta-lib": "/absent" } }),
+    );
     const facts = new Map([
       ["alpha-app", { resolved: "/home/user/alpha", error: null }],
       ["beta-lib", { resolved: "/absent", error: "path does not exist: /absent" }],
     ]);
     assert.deepEqual(showEntry(withPaths, withPaths.get("alpha-app")!, facts), {
-      ...BASE[3].data, type: "repository", id: "alpha-app", name: "alpha-app",
-      resolved_ticket_key: null, ticket_key_source: null,
-      local_path: "/home/user/alpha", local_path_status: "ok",
+      ...BASE[3].data,
+      type: "repository",
+      id: "alpha-app",
+      name: "alpha-app",
+      resolved_ticket_key: null,
+      ticket_key_source: null,
+      local_path: "/home/user/alpha",
+      local_path_status: "ok",
     });
     assert.equal(showEntry(withPaths, withPaths.get("beta-lib")!, facts).local_path, null);
-    assert.equal(showEntry(withPaths, withPaths.get("beta-lib")!, facts).local_path_status, "path does not exist: /absent");
+    assert.equal(
+      showEntry(withPaths, withPaths.get("beta-lib")!, facts).local_path_status,
+      "path does not exist: /absent",
+    );
     assert.equal(showEntry(withPaths, withPaths.get("gamma-app")!, facts).local_path_status, "not configured");
     assert.equal("local_path" in showEntry(withPaths, withPaths.get("alpha")!, facts), false);
   });

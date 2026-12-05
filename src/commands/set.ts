@@ -13,9 +13,9 @@ import type { Ports } from "./context.ts";
 
 export type SetOptions = {
   id: string;
-  data?: Data;
-  localPath?: string;
-  newTags?: readonly NewTag[];
+  data?: Data | undefined;
+  localPath?: string | undefined;
+  newTags?: readonly NewTag[] | undefined;
 };
 export type SetResult =
   | { ok: true; type: Kind; id: string; changed: string[]; newTags: string[]; validation: Finding }
@@ -40,7 +40,12 @@ export function set(ports: Ports, options: SetOptions): SetResult {
   const snapshot = store.load();
   const index = new CatalogIndex(snapshot);
   const current = index.getInCatalog(options.id);
-  const failure = (errors: string[], code: ErrorCode = "invalid-entry", warnings: string[] = [], reason = "validation failed"): SetResult => {
+  const failure = (
+    errors: string[],
+    code: ErrorCode = "invalid-entry",
+    warnings: string[] = [],
+    reason = "validation failed",
+  ): SetResult => {
     const name = current ? `${current.kind} ${options.id}` : `entry ${options.id}`;
     return { ok: false, error: new ChartsError(code, `could not set ${name}: ${reason}`, { errors, warnings }) };
   };
@@ -49,7 +54,7 @@ export function set(ports: Ports, options: SetOptions): SetResult {
   if (!current) {
     if (store.entryFileExists(options.id)) {
       const unreadable = snapshot.loadErrors.find((error) =>
-        ENTRY_DIRS.some(([kind]) => error.startsWith(`${kind} ${options.id}:`))
+        ENTRY_DIRS.some(([kind]) => error.startsWith(`${kind} ${options.id}:`)),
       );
       return failure([unreadable ?? `entry ${JSON.stringify(options.id)} exists but cannot be read`]);
     }
@@ -63,7 +68,8 @@ export function set(ports: Ports, options: SetOptions): SetResult {
   if (data !== undefined && !isRecord(data)) return usage("--data must be a JSON object");
   if (data && Object.hasOwn(data, "id")) return usage("--data must not contain id");
   if (data && containsNull(data)) return usage("--data must not contain JSON null values");
-  if (localPath !== undefined && current.kind !== "repository") return usage("--local-path is valid only for a repository");
+  if (localPath !== undefined && current.kind !== "repository")
+    return usage("--local-path is valid only for a repository");
   if (newTags.length > 0 && current.kind !== "repository") return usage("--new-tag is valid only for a repository");
 
   const merged = mergeEntryData(current.data, data ?? {});
@@ -72,7 +78,8 @@ export function set(ports: Ports, options: SetOptions): SetResult {
   if (newTagErrors.length) return failure(newTagErrors);
 
   const effectiveTags = Object.assign(Object.create(null) as Data, index.snapshot.tags);
-  for (const tag of newTags) Object.defineProperty(effectiveTags, tag.name, { value: tag.description, enumerable: true, writable: true });
+  for (const tag of newTags)
+    Object.defineProperty(effectiveTags, tag.name, { value: tag.description, enumerable: true, writable: true });
   const effectiveIndex = new CatalogIndex({ ...index.snapshot, tags: effectiveTags });
   const maps = validationMaps(index, options.id);
   const finding = validateEntryData(effectiveIndex, { ...current, data: merged.data }, maps.seen);
@@ -92,7 +99,8 @@ export function set(ports: Ports, options: SetOptions): SetResult {
 
   const changesCatalog = merged.changed.length > 0 || newTags.length > 0;
   if (ports.catalogName !== undefined && changesCatalog) {
-    if (!ports.catalogGit || !ports.catalogPath || !ports.catalogRemote) return failure(["catalog Git support is not configured"], "external", [], "the catalog could not be committed");
+    if (!ports.catalogGit || !ports.catalogPath || !ports.catalogRemote)
+      return failure(["catalog Git support is not configured"], "external", [], "the catalog could not be committed");
     try {
       ports.catalogGit.assertWriteClean(ports.catalogPath, [path, "tags.toml"]);
     } catch (error) {
@@ -147,9 +155,13 @@ export function set(ports: Ports, options: SetOptions): SetResult {
     try {
       ports.catalogGit!.syncWrite(ports.catalogPath!, ports.catalogRemote!);
     } catch {
+      // The write is committed locally; a failed sync is only a warning.
       validation = {
         ...validation,
-        warnings: [...validation.warnings, `catalog ${JSON.stringify(ports.catalogName)} could not sync; local changes were kept`],
+        warnings: [
+          ...validation.warnings,
+          `catalog ${JSON.stringify(ports.catalogName)} could not sync; local changes were kept`,
+        ],
       };
     }
   }

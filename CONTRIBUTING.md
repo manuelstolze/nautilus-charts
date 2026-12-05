@@ -9,6 +9,8 @@ nautilus-charts is the system catalog of Nautilus. Read [the README](./README.md
 - Update documentation when a change affects how the module is used.
 - Check changes with commands or examples suited to the files changed.
 - Do not commit credentials, secrets, personal settings, or machine-specific paths to the Charts source repository. Put named catalog entries in their own catalog repository.
+- Changes to TypeScript code follow the [newspaper code structure convention](./.agents/skills/engineering/newspaper-code-structure/SKILL.md).
+- Tests and process calls follow the [testing boundaries convention](./.agents/skills/engineering/testing-boundaries/SKILL.md). Charts' boundary files are `src/adapters/catalog-git.ts`, which runs Git in a named catalog, and `src/adapters/git-cli.ts`, which inspects local code-repository paths with local Git. No other file in `src` imports `node:child_process`; `tests/architecture.test.ts` enforces the list.
 
 ## Shared conventions
 
@@ -26,7 +28,13 @@ Charts uses the shared Nautilus toolchain:
 
 Every Nautilus module with a `package.json` declares at least these versions. A toolchain change may start in any module, and the same change follows in every other module, in that module's own change.
 
-All tooling is TypeScript that Node runs directly: `tsconfig.json` sets `erasableSyntaxOnly`, so the type check (`tsc --noEmit`) rejects, for example, enums and parameter properties, and tests use `node:test`. Add a runtime dependency only when the standard library is not enough, and commit `package-lock.json` with it. `bin/charts.js` is the `charts` command; it checks Node before it loads Charts, and the [README](./README.md#setup) shows how to link it into `~/.local/bin`.
+All tooling is TypeScript that Node runs directly: `tsconfig.json` sets `erasableSyntaxOnly`, so the type check (`tsc --noEmit`) rejects, for example, enums and parameter properties, and tests use `node:test`. Beyond `strict`, `tsconfig.json` sets `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noImplicitOverride`, and `exactOptionalPropertyTypes`. Add a runtime dependency only when the standard library is not enough, and commit `package-lock.json` with it. `bin/charts.js` is the `charts` command; it checks Node before it loads Charts, and the [README](./README.md#setup) shows how to link it into `~/.local/bin`.
+
+Oxlint lints the code type-aware with `oxlint-tsgolint`, configured in `.oxlintrc.json`, as `npm run lint`: `no-floating-promises`, with the functions of `node:test` as known-safe calls, `no-misused-promises`, `switch-exhaustiveness-check`, and the rules of ESLint's recommended set that Oxlint offers are errors, and `max-lines` warns about a file in `src` or `scripts` over 500 lines without failing the check ([ADR 0006](./docs/adr/0006-oxlint-type-aware-linting.md)).
+
+Prettier formats the code and JSON files (`.ts`, `.js`, `.mjs`, `.json`) with a print width of 120 and its other defaults, set in `.prettierrc.json`; `.prettierignore` leaves out `package-lock.json` and `node_modules`, and Prettier does not format Markdown or YAML. Run `npm run format` to rewrite them; `npm run check` fails on an unformatted file. `.git-blame-ignore-revs` lists the format-only commits; run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once so that `git blame` skips them.
+
+A catch around a file-system call handles only the error codes it expects, such as a missing file through `isMissingFile` from `src/adapters/files.ts`, and rethrows any other. Split a try that reads a file and parses it, so the read rethrows and only the parse may fail silently. A catch around parsing alone may stay bare; every other catch that swallows errors broadly carries a one-line comment saying why.
 
 Keep production code under `src/`, the composition root in `scripts/`, and tests under `tests/`. [docs/structure.md](./docs/structure.md#code-structure) explains the code structure.
 
@@ -137,7 +145,9 @@ Use Charts' templates in its `templates/` folder when adding entries. Catalogs d
 
 ## Skills
 
-Charts owns its copy of the engineering skills in `.agents/skills/engineering/`; the [shared skill layout](./docs/conventions.md#skill-layout) says how a change to them follows in every other module. Charts has not adopted `newspaper-code-structure` yet.
+Charts owns its copy of the engineering skills in `.agents/skills/engineering/`; the [shared skill layout](./docs/conventions.md#skill-layout) says how a change to them follows in every other module.
+
+`newspaper-code-structure` and `testing-boundaries` hold the code conventions that every change to TypeScript code and tests follows; `testing-boundaries` leaves the boundary files to each module's `CONTRIBUTING.md`, which for Charts is [Scope and change discipline](#scope-and-change-discipline).
 
 `grill-me` and `grill-with-docs` are shortcuts for the catalog owner: `grill-me` calls `grilling`, and `grill-with-docs` calls `grilling` with `domain-modeling`. Agents cannot invoke them.
 
@@ -156,7 +166,7 @@ Each fact has one home. Other documents link to the home instead of copying it. 
 | [GLOSSARY.md](./GLOSSARY.md) | Terms, for everyone | Definitions |
 | [CONSTITUTION.md](./CONSTITUTION.md) | Mandatory rules, for everyone | Charts' rules, its version, and the newest Sync Impact Report |
 | [AGENTS.md](./AGENTS.md) | Entry point, for any agent working in this repository; `CLAUDE.md` links to it | The Nautilus command reference |
-| CONTRIBUTING.md | Charts-specific conventions, for contributors | Change discipline, tooling, repository files, versions, branches and merge requests, commit messages, catalog entries, skill notes, checks and testing, the merge request checklist, and this map |
+| CONTRIBUTING.md | Charts-specific conventions, for contributors | Change discipline with the boundary files, the tooling with the compiler flags, the linter, the formatter, and the catch rule, repository files, versions, branches and merge requests, commit messages, catalog entries, skill notes, checks and testing, the merge request checklist, and this map |
 
 ## Validation
 
@@ -169,7 +179,7 @@ Install dependencies with `npm ci`. Every Nautilus module has a `typecheck` scri
 
 No test asserts a fixed version of the module. Tests read the expected version from `package.json`, so a version bump needs no test change.
 
-In Charts, `npm run check` runs the type check, the tests, and `charts describe --json` as its own command check, which runs the real command without depending on the catalogs of a machine. Before review, run:
+In Charts, `npm run check` runs `npm run format:check` and `npm run lint` as its lint steps, then the type check, the tests, and `charts describe --json` as its own command check, which runs the real command without depending on the catalogs of a machine. Run `npm run format` to fix a formatting failure. Each in-memory fake in `tests/fakes/` passes the same contract suite in `tests/contracts/` as the real adapter it replaces, run on real files or real Git in a temporary folder. Before review, run:
 
 ```bash
 npm run check

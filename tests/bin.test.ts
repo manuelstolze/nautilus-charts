@@ -44,7 +44,9 @@ describe("Node version check", () => {
   });
 
   test("package.json declares the charts command", () => {
-    const manifest = JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf8")) as { bin: Record<string, string> };
+    const manifest = JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf8")) as {
+      bin: Record<string, string>;
+    };
     assert.deepEqual(manifest.bin, { charts: "bin/charts.js" });
   });
 });

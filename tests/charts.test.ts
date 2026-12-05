@@ -1,6 +1,18 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  copyFileSync,
+  cpSync,
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -43,7 +55,20 @@ function write(relativePath: string, content: string): string {
   const path = writeAt(root, relativePath, content);
   if (!relativePath.startsWith("local/")) {
     execFileSync("git", ["-C", root, "add", "--", relativePath]);
-    execFileSync("git", ["-C", root, "-c", "user.name=Charts Test", "-c", "user.email=charts@example.com", "commit", "--quiet", "-m", "Fixture update", "--", relativePath]);
+    execFileSync("git", [
+      "-C",
+      root,
+      "-c",
+      "user.name=Charts Test",
+      "-c",
+      "user.email=charts@example.com",
+      "commit",
+      "--quiet",
+      "-m",
+      "Fixture update",
+      "--",
+      relativePath,
+    ]);
   }
   return path;
 }
@@ -72,10 +97,7 @@ function makeFixture(): void {
     'description = "Alpha application."\nsystem = "alpha"\ntags = ["utility"]\n' +
       'depends-on = [{ id = "beta-lib", via = "npm" }, { id = "stripe", via = "API" }]\n',
   );
-  write(
-    "repositories/beta-lib.toml",
-    'description = "Beta library."\nsystem = "beta"\ntags = ["library"]\n',
-  );
+  write("repositories/beta-lib.toml", 'description = "Beta library."\nsystem = "beta"\ntags = ["library"]\n');
   write(
     "repositories/gamma-app.toml",
     'description = "Gamma application."\nsystem = "gamma"\ndepends-on = [{ id = "beta-lib" }]\n',
@@ -118,12 +140,18 @@ describe("named catalog setup", () => {
     assert.deepEqual(new TomlStore(firstPath, chartsRoot).load().entries, []);
     assert.equal(new TomlStore(firstPath, chartsRoot).load().tagsExists, true);
     assert.deepEqual(execFileSync("git", ["-C", firstPath, "remote"], { encoding: "utf8" }).trim(), "origin");
-    assert.equal(execFileSync("git", ["-C", firstPath, "remote", "get-url", "origin"], { encoding: "utf8" }).trim(), remote);
+    assert.equal(
+      execFileSync("git", ["-C", firstPath, "remote", "get-url", "origin"], { encoding: "utf8" }).trim(),
+      remote,
+    );
     assert.equal(spawnSync("git", ["-C", firstPath, "check-ignore", "-q", "local/paths.toml"]).status, 0);
     assert.equal(spawnSync("git", ["-C", firstPath, "check-ignore", "-q", "repositories/example.toml"]).status, 1);
     writeFileSync(join(firstPath, "systems", "example.toml"), 'description = "Example system."\n', "utf8");
     writeFileSync(join(firstPath, "tags.toml"), 'utility = "Shared tools."\n', "utf8");
-    assert.deepEqual(new TomlStore(firstPath, chartsRoot).load().entries.map((entry) => entry.id), ["example"]);
+    assert.deepEqual(
+      new TomlStore(firstPath, chartsRoot).load().entries.map((entry) => entry.id),
+      ["example"],
+    );
     assert.deepEqual(Object.keys(new TomlStore(firstPath, chartsRoot).load().tags), ["utility"]);
 
     catalogGit.clone(secondPath, remote);
@@ -132,18 +160,37 @@ describe("named catalog setup", () => {
     assert.deepEqual(secondRegistry.list(), [{ name: "work", path: secondPath, remote }]);
     assert.notEqual(firstRegistry.get("work")?.path, secondRegistry.get("work")?.path);
     assert.deepEqual(new TomlStore(secondPath, chartsRoot).load().entries, []);
-    assert.equal(execFileSync("git", ["-C", secondPath, "remote", "get-url", "origin"], { encoding: "utf8" }).trim(), remote);
+    assert.equal(
+      execFileSync("git", ["-C", secondPath, "remote", "get-url", "origin"], { encoding: "utf8" }).trim(),
+      remote,
+    );
     assert.notEqual(firstRegistry.path, secondRegistry.path);
   });
 
   test("rejects unsafe names, credential URLs, and duplicate registrations", () => {
     const registry = new FileCatalogRegistry(join(temporary, "config", "catalogs.json"));
-    assert.throws(() => registry.register({ name: "Bad_Name", path: temporary, remote: "https://example.com/catalog.git" }), /lowercase kebab-case/);
-    assert.throws(() => registry.register({ name: "work", path: temporary, remote: "https://user:token@example.com/catalog.git" }), /credentials/);
+    assert.throws(
+      () => registry.register({ name: "Bad_Name", path: temporary, remote: "https://example.com/catalog.git" }),
+      /lowercase kebab-case/,
+    );
+    assert.throws(
+      () => registry.register({ name: "work", path: temporary, remote: "https://user:token@example.com/catalog.git" }),
+      /credentials/,
+    );
     registry.register({ name: "work", path: temporary, remote: "https://example.com/catalog.git" });
-    assert.throws(() => registry.register({ name: "work", path: temporary, remote: "https://example.com/catalog.git" }), /already registered/);
-    assert.throws(() => registry.register({ name: "other", path: join(temporary, "other"), remote: "https://example.com/catalog.git" }), /path or remote is already registered/);
-    assert.throws(() => registry.register({ name: "other", path: temporary, remote: "https://example.com/other.git" }), /path or remote is already registered/);
+    assert.throws(
+      () => registry.register({ name: "work", path: temporary, remote: "https://example.com/catalog.git" }),
+      /already registered/,
+    );
+    assert.throws(
+      () =>
+        registry.register({ name: "other", path: join(temporary, "other"), remote: "https://example.com/catalog.git" }),
+      /path or remote is already registered/,
+    );
+    assert.throws(
+      () => registry.register({ name: "other", path: temporary, remote: "https://example.com/other.git" }),
+      /path or remote is already registered/,
+    );
   });
 
   test("does not overwrite local history when catalog branches have diverged", () => {
@@ -178,16 +225,19 @@ describe("named catalog setup", () => {
     assert.throws(() => catalogGit.syncRead(localPath, remote));
     assert.throws(() => catalogGit.syncWrite(localPath, remote));
     assert.equal(execFileSync("git", ["-C", localPath, "rev-parse", "HEAD"], { encoding: "utf8" }).trim(), localHead);
-    assert.equal(execFileSync("git", ["-C", remote, "rev-parse", `refs/heads/${branch}`], { encoding: "utf8" }).trim(), remoteHead);
+    assert.equal(
+      execFileSync("git", ["-C", remote, "rev-parse", `refs/heads/${branch}`], { encoding: "utf8" }).trim(),
+      remoteHead,
+    );
     assert.equal(readFileSync(join(localPath, "systems", "local.toml"), "utf8"), 'description = "Local change."\n');
   });
 
   test("warns and keeps local data when a catalog write cannot reach its remote", () => {
     const path = join(temporary, "offline-catalog");
     const remote = join(temporary, "offline.git");
-    const created = capture(() => main([
-      "catalog", "create", "offline", "--path", path, "--remote", remote, "--json",
-    ], root));
+    const created = capture(() =>
+      main(["catalog", "create", "offline", "--path", path, "--remote", remote, "--json"], root),
+    );
     assert.equal(created.result, 0);
     execFileSync("git", ["-C", path, "config", "user.name", "Charts Test"]);
     execFileSync("git", ["-C", path, "config", "user.email", "charts@example.com"]);
@@ -195,18 +245,27 @@ describe("named catalog setup", () => {
     assert.equal(read.result, 0);
     assert.match(read.errors.join("\\n"), /catalog "offline" could not sync; local data was kept/);
 
-    const result = capture(() => main([
-      "add", "system", "kept", "--catalog", "offline", "--data", '{"description":"Kept locally."}', "--json",
-    ], root));
+    const result = capture(() =>
+      main(
+        ["add", "system", "kept", "--catalog", "offline", "--data", '{"description":"Kept locally."}', "--json"],
+        root,
+      ),
+    );
     const payload = JSON.parse(result.output.join("\\n"));
     assert.equal(result.result, 0);
     assert.equal(existsSync(join(path, "systems", "kept.toml")), true);
-    assert.ok(payload.validation.warnings.some((warning: string) => warning.includes('catalog "offline" could not sync')));
+    assert.ok(
+      payload.validation.warnings.some((warning: string) => warning.includes('catalog "offline" could not sync')),
+    );
     assert.equal(execFileSync("git", ["-C", path, "status", "--porcelain"], { encoding: "utf8" }).trim(), "");
     assert.equal(existsSync(remote), false);
     const manualSync = capture(() => main(["catalog", "sync", "offline", "--json"], root));
     assert.equal(manualSync.result, 0);
-    assert.ok(JSON.parse(manualSync.output.join("\\n")).warnings.some((warning: string) => warning.includes("local data was kept")));
+    assert.ok(
+      JSON.parse(manualSync.output.join("\\n")).warnings.some((warning: string) =>
+        warning.includes("local data was kept"),
+      ),
+    );
   });
 
   test("creates and clones catalogs, routes scoped commands, and serves Bridge ID lookups", () => {
@@ -214,28 +273,42 @@ describe("named catalog setup", () => {
     const seedPath = join(temporary, "seed");
     execFileSync("git", ["init", "--bare", "--quiet", sharedRemote]);
     new CatalogGitCli().initialize(seedPath, sharedRemote);
-    writeFileSync(join(seedPath, "repositories", "shared-lib.toml"),
-      'description = "Shared library."\nremote = "https://example.com/shared-lib.git"\n', "utf8");
+    writeFileSync(
+      join(seedPath, "repositories", "shared-lib.toml"),
+      'description = "Shared library."\nremote = "https://example.com/shared-lib.git"\n',
+      "utf8",
+    );
     execFileSync("git", ["-C", seedPath, "add", "-A"]);
-    execFileSync("git", ["-C", seedPath, "-c", "user.name=Charts Test", "-c", "user.email=charts@example.com", "commit", "--quiet", "-m", "Seed catalog"]);
+    execFileSync("git", [
+      "-C",
+      seedPath,
+      "-c",
+      "user.name=Charts Test",
+      "-c",
+      "user.email=charts@example.com",
+      "commit",
+      "--quiet",
+      "-m",
+      "Seed catalog",
+    ]);
     execFileSync("git", ["-C", seedPath, "push", "--quiet", "origin", "HEAD"]);
 
     const workRemote = join(temporary, "work.git");
     execFileSync("git", ["init", "--bare", "--quiet", workRemote]);
     const workPath = join(temporary, "machine-a", "work");
     const sharedPath = join(temporary, "machine-a", "shared");
-    const workCreated = capture(() => main([
-      "catalog", "create", "work", "--path", workPath, "--remote", workRemote, "--json",
-    ], root));
+    const workCreated = capture(() =>
+      main(["catalog", "create", "work", "--path", workPath, "--remote", workRemote, "--json"], root),
+    );
     assert.equal(workCreated.result, 0);
     assert.equal(JSON.parse(workCreated.output.join("\\n")).name, "work");
     assert.equal(JSON.parse(workCreated.output.join("\\n")).path, undefined);
     execFileSync("git", ["-C", workPath, "config", "user.name", "Charts Test"]);
     execFileSync("git", ["-C", workPath, "config", "user.email", "charts@example.com"]);
 
-    const sharedCloned = capture(() => main([
-      "catalog", "clone", "shared", "--path", sharedPath, "--remote", sharedRemote, "--json",
-    ], root));
+    const sharedCloned = capture(() =>
+      main(["catalog", "clone", "shared", "--path", sharedPath, "--remote", sharedRemote, "--json"], root),
+    );
     assert.equal(sharedCloned.result, 0);
     assert.equal(JSON.parse(sharedCloned.output.join("\\n")).action, "clone");
     execFileSync("git", ["-C", sharedPath, "config", "user.name", "Charts Test"]);
@@ -248,47 +321,86 @@ describe("named catalog setup", () => {
     mkdirSync(join(sharedPath, "local"), { recursive: true });
     writeFileSync(join(sharedPath, "local", "paths.toml"), `shared-lib = ${JSON.stringify(codePath)}\n`, "utf8");
 
-    const added = capture(() => main([
-      "add", "repository", "app", "--catalog", "work", "--data",
-      JSON.stringify({
-        description: "Application.",
-        remote: "https://example.com/shared-lib.git",
-        tags: ["utility"],
-        "depends-on": [{ id: "shared-lib" }],
-      }),
-      "--local-path", codePath,
-      "--new-tag", "utility=Shared tools.",
-      "--json",
-    ], root));
+    const added = capture(() =>
+      main(
+        [
+          "add",
+          "repository",
+          "app",
+          "--catalog",
+          "work",
+          "--data",
+          JSON.stringify({
+            description: "Application.",
+            remote: "https://example.com/shared-lib.git",
+            tags: ["utility"],
+            "depends-on": [{ id: "shared-lib" }],
+          }),
+          "--local-path",
+          codePath,
+          "--new-tag",
+          "utility=Shared tools.",
+          "--json",
+        ],
+        root,
+      ),
+    );
     assert.equal(added.result, 0, added.output.join("\\n"));
     assert.equal(existsSync(join(workPath, "repositories", "app.toml")), true);
     assert.equal(existsSync(join(root, "repositories", "app.toml")), false);
-    const firstCommitFiles = execFileSync("git", ["-C", workPath, "show", "--pretty=format:", "--name-only", "HEAD"], { encoding: "utf8" }).trim().split("\n");
+    const firstCommitFiles = execFileSync("git", ["-C", workPath, "show", "--pretty=format:", "--name-only", "HEAD"], {
+      encoding: "utf8",
+    })
+      .trim()
+      .split("\n");
     assert.ok(firstCommitFiles.includes("repositories/app.toml"));
     assert.ok(firstCommitFiles.includes("tags.toml"));
     assert.equal(existsSync(join(workPath, "templates")), false);
-    assert.equal(firstCommitFiles.some((file) => file.startsWith("templates/")), false);
-    const firstCommitTree = execFileSync("git", ["-C", workPath, "ls-tree", "-r", "--name-only", "HEAD"], { encoding: "utf8" }).trim().split("\n");
-    assert.equal(firstCommitTree.some((file) => file.startsWith("templates/")), false);
+    assert.equal(
+      firstCommitFiles.some((file) => file.startsWith("templates/")),
+      false,
+    );
+    const firstCommitTree = execFileSync("git", ["-C", workPath, "ls-tree", "-r", "--name-only", "HEAD"], {
+      encoding: "utf8",
+    })
+      .trim()
+      .split("\n");
+    assert.equal(
+      firstCommitTree.some((file) => file.startsWith("templates/")),
+      false,
+    );
     assert.ok(!firstCommitFiles.includes("local/paths.toml"));
     assert.equal(spawnSync("git", ["-C", workPath, "check-ignore", "-q", "local/paths.toml"]).status, 0);
 
-    const duplicate = capture(() => main([
-      "add", "system", "shared-lib", "--catalog", "work", "--data", '{"description":"Duplicate."}', "--json",
-    ], root));
+    const duplicate = capture(() =>
+      main(
+        ["add", "system", "shared-lib", "--catalog", "work", "--data", '{"description":"Duplicate."}', "--json"],
+        root,
+      ),
+    );
     assert.equal(duplicate.result, 3);
     assert.equal(existsSync(join(workPath, "systems", "shared-lib.toml")), false);
 
-    const updated = capture(() => main([
-      "set", "app", "--catalog", "work", "--data", '{"description":"Updated application."}', "--json",
-    ], root));
+    const updated = capture(() =>
+      main(["set", "app", "--catalog", "work", "--data", '{"description":"Updated application."}', "--json"], root),
+    );
     assert.equal(updated.result, 0);
-    assert.equal(parseToml(readFileSync(join(workPath, "repositories", "app.toml"), "utf8")).description, "Updated application.");
-    const updateCommitFiles = execFileSync("git", ["-C", workPath, "show", "--pretty=format:", "--name-only", "HEAD"], { encoding: "utf8" }).trim().split("\n");
+    assert.equal(
+      parseToml(readFileSync(join(workPath, "repositories", "app.toml"), "utf8")).description,
+      "Updated application.",
+    );
+    const updateCommitFiles = execFileSync("git", ["-C", workPath, "show", "--pretty=format:", "--name-only", "HEAD"], {
+      encoding: "utf8",
+    })
+      .trim()
+      .split("\n");
     assert.deepEqual(updateCommitFiles, ["repositories/app.toml"]);
 
     const scopedFind = capture(() => main(["find", "Updated application", "--catalog", "work", "--json"], root));
-    assert.deepEqual(JSON.parse(scopedFind.output.join("\\n")).entries.map((entry: { id: string }) => entry.id), ["app"]);
+    assert.deepEqual(
+      JSON.parse(scopedFind.output.join("\\n")).entries.map((entry: { id: string }) => entry.id),
+      ["app"],
+    );
     const bridgeFind = capture(() => runCharts(["find", "shared-lib", "--json"], chartsRoot, registryPath));
     const bridgeEntry = JSON.parse(bridgeFind.output.join("\\n")).entries[0];
     assert.equal(bridgeEntry.id, "shared-lib");
@@ -307,7 +419,12 @@ describe("named catalog setup", () => {
     const listed = capture(() => main(["catalog", "list", "--json"], root));
     assert.equal(listed.result, 0);
     assert.deepEqual(JSON.parse(listed.output.join("\\n")).catalogs, [
-      { name: "nautilus", path: root, remote: execFileSync("git", ["-C", root, "remote", "get-url", "origin"], { encoding: "utf8" }).trim(), inside_charts_root: false },
+      {
+        name: "nautilus",
+        path: root,
+        remote: execFileSync("git", ["-C", root, "remote", "get-url", "origin"], { encoding: "utf8" }).trim(),
+        inside_charts_root: false,
+      },
       { name: "shared", path: sharedPath, remote: sharedRemote, inside_charts_root: false },
       { name: "work", path: workPath, remote: workRemote, inside_charts_root: false },
     ]);
@@ -321,7 +438,13 @@ describe("named catalog setup", () => {
       `work\t${workPath}\t${workRemote}`,
     ]);
 
-    const missingCatalog = capture(() => runCharts(["add", "system", "no-catalog", "--data", '{"description":"No catalog."}', "--json"], chartsRoot, registryPath));
+    const missingCatalog = capture(() =>
+      runCharts(
+        ["add", "system", "no-catalog", "--data", '{"description":"No catalog."}', "--json"],
+        chartsRoot,
+        registryPath,
+      ),
+    );
     assert.equal(missingCatalog.result, 1);
     assert.match(JSON.parse(missingCatalog.output.join("\\n")).error.message, /--catalog is required/);
   });
@@ -372,7 +495,18 @@ describe("named catalog setup", () => {
     new CatalogGitCli().initialize(insidePath, insideRemote);
     writeFileSync(join(insidePath, "systems", "inner.toml"), 'description = "Inner system."\n', "utf8");
     execFileSync("git", ["-C", insidePath, "add", "-A"]);
-    execFileSync("git", ["-C", insidePath, "-c", "user.name=Charts Test", "-c", "user.email=charts@example.com", "commit", "--quiet", "-m", "Seed catalog"]);
+    execFileSync("git", [
+      "-C",
+      insidePath,
+      "-c",
+      "user.name=Charts Test",
+      "-c",
+      "user.email=charts@example.com",
+      "commit",
+      "--quiet",
+      "-m",
+      "Seed catalog",
+    ]);
     new FileCatalogRegistry(registryPath).register({ name: "inner", path: insidePath, remote: insideRemote });
     const outsideRemote = execFileSync("git", ["-C", root, "remote", "get-url", "origin"], { encoding: "utf8" }).trim();
 
@@ -393,13 +527,22 @@ describe("named catalog setup", () => {
       "WARNING: catalog inner lies inside the Charts root; a catalog must lie outside it",
     ]);
 
-    const found = capture(() => runCharts(["find", "Inner", "--catalog", "inner", "--json"], chartsRoot, registryPath, 60_000));
+    const found = capture(() =>
+      runCharts(["find", "Inner", "--catalog", "inner", "--json"], chartsRoot, registryPath, 60_000),
+    );
     assert.equal(found.result, 0, found.output.join("\n"));
-    assert.deepEqual(JSON.parse(found.output.join("\n")).entries.map((entry: { id: string }) => entry.id), ["inner"]);
-    const shown = capture(() => runCharts(["show", "inner", "--catalog", "inner", "--json"], chartsRoot, registryPath, 60_000));
+    assert.deepEqual(
+      JSON.parse(found.output.join("\n")).entries.map((entry: { id: string }) => entry.id),
+      ["inner"],
+    );
+    const shown = capture(() =>
+      runCharts(["show", "inner", "--catalog", "inner", "--json"], chartsRoot, registryPath, 60_000),
+    );
     assert.equal(shown.result, 0, shown.output.join("\n"));
     assert.equal(JSON.parse(shown.output.join("\n")).id, "inner");
-    const described = JSON.parse(capture(() => runCharts(["describe", "--json"], chartsRoot, registryPath)).output.join("\n"));
+    const described = JSON.parse(
+      capture(() => runCharts(["describe", "--json"], chartsRoot, registryPath)).output.join("\n"),
+    );
     const catalogCommand = described.commands.find((command: { name: string }) => command.name === "catalog");
     assert.match(catalogCommand.output.fields.catalogs, /inside_charts_root/);
   });
@@ -411,9 +554,13 @@ describe("named catalog setup", () => {
     const originalCwd = process.cwd();
     process.chdir(cwd);
     try {
-      const created = capture(() => runCharts([
-        "catalog", "create", "work", "--path", join("..", "data", "work"), "--remote", remote, "--json",
-      ], chartsRoot, registryPath));
+      const created = capture(() =>
+        runCharts(
+          ["catalog", "create", "work", "--path", join("..", "data", "work"), "--remote", remote, "--json"],
+          chartsRoot,
+          registryPath,
+        ),
+      );
       assert.equal(created.result, 0, created.output.join("\n"));
     } finally {
       process.chdir(originalCwd);
@@ -422,7 +569,6 @@ describe("named catalog setup", () => {
     assert.equal(existsSync(join(expected, ".git")), true);
     assert.equal(new FileCatalogRegistry(registryPath).get("work")?.path, expected);
   });
-
 });
 
 describe("catalog validation", () => {
@@ -467,7 +613,11 @@ describe("catalog validation", () => {
   test("keeps store paths out of add, set, and check output", () => {
     writeFileSync(join(root, ".gitignore"), "/local/paths.toml\n", "utf8");
     write("systems/broken.toml", "description = [\n");
-    assert.ok(validateCatalog({ store: new TomlStore(root, chartsRoot), git: new GitCli(root) }).errors.some((error) => error.includes("system broken: invalid TOML")));
+    assert.ok(
+      validateCatalog({ store: new TomlStore(root, chartsRoot), git: new GitCli(root) }).errors.some((error) =>
+        error.includes("system broken: invalid TOML"),
+      ),
+    );
     const checked = capture(() => main(["check", "--json"], root));
     assert.equal(checked.result, 3, checked.output.join("\\n"));
     assert.match(checked.output.join("\\n"), /system broken: invalid TOML/);
@@ -484,18 +634,25 @@ describe("catalog validation", () => {
         assert.match(output, /the local paths are missing/);
         assert.doesNotMatch(output, /\.toml|(?:repositories|systems|externals|local)\//);
       }
-
     }
     rmSync(join(root, "systems/broken.toml"), { force: true });
-    for (const [id, format] of [["new-system-text", undefined], ["new-system-json", "--json"]] as const) {
-      const added = capture(() => main(
-        format
-          ? ["add", "system", id, "--data", '{"description":"New system."}', format]
-          : ["add", "system", id, "--data", '{"description":"New system."}'],
-        root,
-      ));
+    for (const [id, format] of [
+      ["new-system-text", undefined],
+      ["new-system-json", "--json"],
+    ] as const) {
+      const added = capture(() =>
+        main(
+          format
+            ? ["add", "system", id, "--data", '{"description":"New system."}', format]
+            : ["add", "system", id, "--data", '{"description":"New system."}'],
+          root,
+        ),
+      );
       assert.equal(added.result, 0);
-      assert.doesNotMatch([...added.output, ...added.errors].join("\n"), /\.toml|(?:repositories|systems|externals|local)\//);
+      assert.doesNotMatch(
+        [...added.output, ...added.errors].join("\n"),
+        /\.toml|(?:repositories|systems|externals|local)\//,
+      );
     }
   });
 
@@ -514,8 +671,8 @@ describe("catalog validation", () => {
     write("repositories/shared-id.toml", 'description = "A repository."\n');
     write("externals/shared-id.toml", 'description = "An external."\n');
     const { errors } = validateCatalog({ store: new TomlStore(root, chartsRoot), git: new GitCli(root) });
-    assert.ok(errors.some((error) => error.includes("ID \"Bad_ID\" is not lowercase kebab-case")));
-    assert.ok(errors.some((error) => error.includes("duplicate ID \"shared-id\"")));
+    assert.ok(errors.some((error) => error.includes('ID "Bad_ID" is not lowercase kebab-case')));
+    assert.ok(errors.some((error) => error.includes('duplicate ID "shared-id"')));
   });
 
   test("checks status values and tags", () => {
@@ -524,8 +681,8 @@ describe("catalog validation", () => {
       'description = "Alpha application."\nsystem = "alpha"\nstatus = "paused"\ntags = ["unknown"]\n',
     );
     const { errors } = validateCatalog({ store: new TomlStore(root, chartsRoot), git: new GitCli(root) });
-    assert.ok(errors.some((error) => error.includes("invalid status \"paused\"")));
-    assert.ok(errors.some((error) => error.includes("tag \"unknown\" is not defined")));
+    assert.ok(errors.some((error) => error.includes('invalid status "paused"')));
+    assert.ok(errors.some((error) => error.includes('tag "unknown" is not defined')));
   });
 
   test("checks system references, dependency references, and self-dependencies", () => {
@@ -535,9 +692,9 @@ describe("catalog validation", () => {
         'depends-on = [{ id = "alpha-app" }, { id = "missing-repo" }, { id = "beta-lib", extra = true, via = 4 }]\n',
     );
     const { errors } = validateCatalog({ store: new TomlStore(root, chartsRoot), git: new GitCli(root) });
-    assert.ok(errors.some((error) => error.includes("system \"missing-system\" does not name a system")));
+    assert.ok(errors.some((error) => error.includes('system "missing-system" does not name a system')));
     assert.ok(errors.some((error) => error.includes("cannot point to the same repository")));
-    assert.ok(errors.some((error) => error.includes("ID \"missing-repo\" does not exist in any registered catalog")));
+    assert.ok(errors.some((error) => error.includes('ID "missing-repo" does not exist in any registered catalog')));
     assert.ok(errors.some((error) => error.includes("unknown field(s): extra")));
     assert.ok(errors.some((error) => error.includes("via must be a string")));
   });
@@ -553,9 +710,9 @@ describe("catalog validation", () => {
     );
     const result = validateCatalog({ store: new TomlStore(root, chartsRoot), git: new GitCli(root) });
     assert.deepEqual(result.errors, []);
-    assert.ok(result.warnings.some((warning) => warning.includes("deprecated entry \"beta-lib\"")));
-    assert.ok(result.warnings.some((warning) => warning.includes("archived entry \"old-lib\"")));
-    assert.ok(result.warnings.some((warning) => warning.includes("archived entry \"old-api\"")));
+    assert.ok(result.warnings.some((warning) => warning.includes('deprecated entry "beta-lib"')));
+    assert.ok(result.warnings.some((warning) => warning.includes('archived entry "old-lib"')));
+    assert.ok(result.warnings.some((warning) => warning.includes('archived entry "old-api"')));
   });
 
   test("checks missing paths, non-Git paths, remotes, and credentials", () => {
@@ -586,10 +743,9 @@ describe("catalog validation", () => {
 
   test("rejects key in a catalog file as an unknown field", () => {
     write("repositories/alpha-app.toml", 'description = "Alpha application."\nkey = "ABC"\nsystem = "alpha"\n');
-    assert.deepEqual(
-      validateCatalog({ store: new TomlStore(root, chartsRoot), git: new GitCli(root) }).errors,
-      ["repository alpha-app: unknown field(s): key"],
-    );
+    assert.deepEqual(validateCatalog({ store: new TomlStore(root, chartsRoot), git: new GitCli(root) }).errors, [
+      "repository alpha-app: unknown field(s): key",
+    ]);
   });
 
   test("shows and finds repositories without a key in JSON or text", () => {
@@ -668,21 +824,36 @@ describe("catalog validation", () => {
   });
 
   test("rejects tags that tags.toml does not define, even inherited names", () => {
-    write("repositories/inherited-tags.toml", 'description = "Inherited tags."\ntags = ["toString", "constructor", "__proto__", "utility"]\n');
+    write(
+      "repositories/inherited-tags.toml",
+      'description = "Inherited tags."\ntags = ["toString", "constructor", "__proto__", "utility"]\n',
+    );
     const { result, output } = capture(() => main(["check"], root));
     assert.notEqual(result, 0);
-    assert.deepEqual(output.filter((line) => line.includes("repository inherited-tags")), [
-      'ERROR: repository inherited-tags: tag "toString" is not defined in the tag list',
-      'ERROR: repository inherited-tags: tag "constructor" is not defined in the tag list',
-      'ERROR: repository inherited-tags: tag "__proto__" is not defined in the tag list',
-    ]);
+    assert.deepEqual(
+      output.filter((line) => line.includes("repository inherited-tags")),
+      [
+        'ERROR: repository inherited-tags: tag "toString" is not defined in the tag list',
+        'ERROR: repository inherited-tags: tag "constructor" is not defined in the tag list',
+        'ERROR: repository inherited-tags: tag "__proto__" is not defined in the tag list',
+      ],
+    );
   });
 
   test("accepts inherited names that tags.toml defines", () => {
-    write("tags.toml", 'utility = "Shared tools."\nlibrary = "Reusable code."\n__proto__ = "Proto tag."\nconstructor = "Builds things."\n');
-    write("repositories/inherited-tags.toml", 'description = "Inherited tags."\ntags = ["__proto__", "constructor", "utility"]\n');
+    write(
+      "tags.toml",
+      'utility = "Shared tools."\nlibrary = "Reusable code."\n__proto__ = "Proto tag."\nconstructor = "Builds things."\n',
+    );
+    write(
+      "repositories/inherited-tags.toml",
+      'description = "Inherited tags."\ntags = ["__proto__", "constructor", "utility"]\n',
+    );
     const { result, output } = capture(() => main(["check"], root));
-    assert.deepEqual(output.filter((line) => line.startsWith("ERROR:")), []);
+    assert.deepEqual(
+      output.filter((line) => line.startsWith("ERROR:")),
+      [],
+    );
     assert.equal(result, 0);
   });
 });
@@ -718,7 +889,10 @@ describe("charts add", () => {
       "ticket-key": "ABC",
       system: "alpha",
       tags: ["utility", "library"],
-      "depends-on": [{ id: "beta-lib", via: "npm package" }, { id: "stripe", via: "API" }],
+      "depends-on": [
+        { id: "beta-lib", via: "npm package" },
+        { id: "stripe", via: "API" },
+      ],
     };
     const repository = add("repository", "new-repository", repoData, ["--json"]);
     assert.equal(repository.result, 0);
@@ -735,7 +909,10 @@ describe("charts add", () => {
     const externalData = { description: "External payment service.", provider: "example", kind: "saas" };
     const external = add("external", "new-external", externalData, ["--json"]);
     assert.equal(external.result, 0);
-    assert.deepEqual(JSON.parse(JSON.stringify(parseToml(readFileSync(join(root, "externals/new-external.toml"), "utf8")))), externalData);
+    assert.deepEqual(
+      JSON.parse(JSON.stringify(parseToml(readFileSync(join(root, "externals/new-external.toml"), "utf8")))),
+      externalData,
+    );
     assert.ok(!existsSync(join(root, "systems/new-external.toml")));
   });
 
@@ -745,23 +922,40 @@ describe("charts add", () => {
     write("templates/repository.toml", legacyTemplate);
     write("templates/owner-note.txt", legacyNote);
 
-    const result = capture(() => main([
-      "add", "repository", "template-source-check", "--catalog", "nautilus",
-      "--data", JSON.stringify({
-        name: "Charts template",
-        description: "Written from Charts.",
-        system: "alpha",
-      }),
-      "--json",
-    ], root));
+    const result = capture(() =>
+      main(
+        [
+          "add",
+          "repository",
+          "template-source-check",
+          "--catalog",
+          "nautilus",
+          "--data",
+          JSON.stringify({
+            name: "Charts template",
+            description: "Written from Charts.",
+            system: "alpha",
+          }),
+          "--json",
+        ],
+        root,
+      ),
+    );
     assert.equal(result.result, 0, result.output.join("\\n"));
 
     const entry = readFileSync(join(root, "repositories/template-source-check.toml"), "utf8");
     assert.ok(entry.indexOf('name = "Charts template"') < entry.indexOf('description = "Written from Charts."'));
     assert.equal(readFileSync(join(root, "templates/repository.toml"), "utf8"), legacyTemplate);
     assert.equal(readFileSync(join(root, "templates/owner-note.txt"), "utf8"), legacyNote);
-    const committedFiles = execFileSync("git", ["-C", root, "show", "--pretty=format:", "--name-only", "HEAD"], { encoding: "utf8" }).trim().split("\n");
-    assert.equal(committedFiles.some((file) => file.startsWith("templates/")), false);
+    const committedFiles = execFileSync("git", ["-C", root, "show", "--pretty=format:", "--name-only", "HEAD"], {
+      encoding: "utf8",
+    })
+      .trim()
+      .split("\n");
+    assert.equal(
+      committedFiles.some((file) => file.startsWith("templates/")),
+      false,
+    );
   });
 
   test("checks catalogs with and without unused templates", () => {
@@ -779,12 +973,9 @@ describe("charts add", () => {
 
   test("reports a missing Charts template when updating an entry", () => {
     rmSync(join(chartsRoot, "templates/repository.toml"));
-    const result = new TomlStore(root, chartsRoot).updateEntry(
-      "repository",
-      "alpha-app",
-      { owner: "Team Alpha" },
-      ["owner"],
-    );
+    const result = new TomlStore(root, chartsRoot).updateEntry("repository", "alpha-app", { owner: "Team Alpha" }, [
+      "owner",
+    ]);
     assert.equal(result.status, "invalid");
     if (result.status === "invalid") {
       assert.match(result.errors.join(" "), /cannot read template for repository/);
@@ -802,13 +993,49 @@ describe("charts add", () => {
 
   test("rejects malformed or invalid input without writing files", () => {
     const cases: Array<{ kind: string; id: string; data: unknown; expected: string; code: string }> = [
-      { kind: "invalid", id: "new-entry", data: { description: "Example." }, expected: "invalid entry type", code: "usage" },
+      {
+        kind: "invalid",
+        id: "new-entry",
+        data: { description: "Example." },
+        expected: "invalid entry type",
+        code: "usage",
+      },
       { kind: "system", id: "Bad_ID", data: { description: "Example." }, expected: "invalid ID", code: "usage" },
-      { kind: "system", id: "missing-description", data: { name: "No description" }, expected: "missing required field: description", code: "invalid-entry" },
-      { kind: "system", id: "unknown-field", data: { description: "Example.", extra: true }, expected: "unknown field(s): extra", code: "invalid-entry" },
-      { kind: "system", id: "bad-status", data: { description: "Example.", status: "paused" }, expected: "invalid status", code: "invalid-entry" },
-      { kind: "system", id: "bad-name", data: { description: "Example.", name: false }, expected: "name must be a string", code: "invalid-entry" },
-      { kind: "system", id: "id-in-data", data: { id: "wrong", description: "Example." }, expected: "do not include id", code: "usage" },
+      {
+        kind: "system",
+        id: "missing-description",
+        data: { name: "No description" },
+        expected: "missing required field: description",
+        code: "invalid-entry",
+      },
+      {
+        kind: "system",
+        id: "unknown-field",
+        data: { description: "Example.", extra: true },
+        expected: "unknown field(s): extra",
+        code: "invalid-entry",
+      },
+      {
+        kind: "system",
+        id: "bad-status",
+        data: { description: "Example.", status: "paused" },
+        expected: "invalid status",
+        code: "invalid-entry",
+      },
+      {
+        kind: "system",
+        id: "bad-name",
+        data: { description: "Example.", name: false },
+        expected: "name must be a string",
+        code: "invalid-entry",
+      },
+      {
+        kind: "system",
+        id: "id-in-data",
+        data: { id: "wrong", description: "Example." },
+        expected: "do not include id",
+        code: "usage",
+      },
     ];
     for (const item of cases) {
       const result = add(item.kind, item.id, item.data, ["--json"]);
@@ -832,9 +1059,21 @@ describe("charts add", () => {
       assert.equal(existsSync(join(root, "systems/not-object.toml")), false);
     }
 
-    const invalidLocalPath = capture(() => main([
-      "add", "external", "external-path", "--data", '{"description":"Example."}', "--local-path", "/tmp/work", "--json",
-    ], root));
+    const invalidLocalPath = capture(() =>
+      main(
+        [
+          "add",
+          "external",
+          "external-path",
+          "--data",
+          '{"description":"Example."}',
+          "--local-path",
+          "/tmp/work",
+          "--json",
+        ],
+        root,
+      ),
+    );
     assert.equal(invalidLocalPath.result, 1);
     assert.ok(JSON.parse(invalidLocalPath.output.join("\\n")).error.message.includes("only for repository"));
     assert.equal(existsSync(join(root, "externals/external-path.toml")), false);
@@ -844,7 +1083,11 @@ describe("charts add", () => {
     const originalSystem = readFileSync(join(root, "systems/alpha.toml"), "utf8");
     const originalRepository = readFileSync(join(root, "repositories/alpha-app.toml"), "utf8");
     const originalExternal = readFileSync(join(root, "externals/stripe.toml"), "utf8");
-    for (const [kind, id] of [["repository", "alpha"], ["external", "alpha-app"], ["system", "stripe"]]) {
+    for (const [kind, id] of [
+      ["repository", "alpha"],
+      ["external", "alpha-app"],
+      ["system", "stripe"],
+    ]) {
       const result = add(kind, id, { description: "Must not replace." }, ["--json"]);
       assert.equal(result.result, 3);
       assert.ok(JSON.stringify(JSON.parse(result.output.join("\\n"))).includes("already exists"));
@@ -877,9 +1120,21 @@ describe("charts add", () => {
     const cases = [
       { id: "with-key", data: { description: "Example.", key: "ABC" }, error: "unknown field(s): key" },
       { id: "bad-tag", data: { description: "Example.", tags: ["unknown"] }, error: "tag" },
-      { id: "bad-dependency", data: { description: "Example.", "depends-on": [{ id: "missing" }] }, error: "does not exist" },
-      { id: "system-dependency", data: { description: "Example.", "depends-on": [{ id: "alpha" }] }, error: "not a repository or external" },
-      { id: "bad-remote", data: { description: "Example.", remote: "https://user:token@example.com/repo.git" }, error: "remote must not contain credentials" },
+      {
+        id: "bad-dependency",
+        data: { description: "Example.", "depends-on": [{ id: "missing" }] },
+        error: "does not exist",
+      },
+      {
+        id: "system-dependency",
+        data: { description: "Example.", "depends-on": [{ id: "alpha" }] },
+        error: "not a repository or external",
+      },
+      {
+        id: "bad-remote",
+        data: { description: "Example.", remote: "https://user:token@example.com/repo.git" },
+        error: "remote must not contain credentials",
+      },
     ];
     for (const item of cases) {
       const result = add("repository", item.id, item.data, ["--json"]);
@@ -895,14 +1150,13 @@ describe("charts add", () => {
     execFileSync("git", ["init", "-q", localRepository]);
     const remote = "https://example.com/team/new-repository.git";
     execFileSync("git", ["-C", localRepository, "remote", "add", "origin", remote]);
-    const result = add(
-      "repository",
-      "path-repository",
-      { description: "A local repository.", remote },
-      ["--local-path", localRepository, "--json"],
-    );
+    const result = add("repository", "path-repository", { description: "A local repository.", remote }, [
+      "--local-path",
+      localRepository,
+      "--json",
+    ]);
     assert.equal(result.result, 0);
-    assert.deepEqual(JSON.parse(JSON.stringify(parseToml(readFileSync(join(root, "local/paths.toml"), "utf8")))),  {
+    assert.deepEqual(JSON.parse(JSON.stringify(parseToml(readFileSync(join(root, "local/paths.toml"), "utf8")))), {
       "path-repository": localRepository,
     });
     assert.equal(spawnSync("git", ["-C", root, "check-ignore", "repositories/path-repository.toml"]).status, 1);
@@ -927,12 +1181,10 @@ describe("charts add", () => {
     const original = `# Existing paths\n\n"alpha-app" = ${JSON.stringify(existingRepository)}\n`;
     write("local/paths.toml", original);
 
-    const result = add(
-      "repository",
-      "path-preservation",
-      { description: "Preserves local path text." },
-      ["--local-path", newRepository],
-    );
+    const result = add("repository", "path-preservation", { description: "Preserves local path text." }, [
+      "--local-path",
+      newRepository,
+    ]);
     assert.equal(result.result, 0, JSON.stringify({ output: result.output, errors: result.errors }));
     assert.equal(
       readFileSync(join(root, "local/paths.toml"), "utf8"),
@@ -950,12 +1202,10 @@ describe("charts add", () => {
     const original = `# Existing path\n"alpha-app" = ${JSON.stringify(existingRepository)}`;
     write("local/paths.toml", original);
 
-    const result = add(
-      "repository",
-      "newline-path",
-      { description: "Adds a local path." },
-      ["--local-path", newRepository],
-    );
+    const result = add("repository", "newline-path", { description: "Adds a local path." }, [
+      "--local-path",
+      newRepository,
+    ]);
     const pathsText = readFileSync(join(root, "local/paths.toml"), "utf8");
     assert.equal(result.result, 0, JSON.stringify({ output: result.output, errors: result.errors }));
     assert.equal(pathsText, `${original}\nnewline-path = ${JSON.stringify(newRepository)}\n`);
@@ -972,16 +1222,20 @@ describe("charts add", () => {
     const original = 'stale-json = "/old"  # note\n';
     write("local/paths.toml", original);
 
-    const result = add(
-      "repository",
-      "stale-json",
-      { description: "Replaces a stale local path." },
-      ["--local-path", localRepository, "--json"],
-    );
+    const result = add("repository", "stale-json", { description: "Replaces a stale local path." }, [
+      "--local-path",
+      localRepository,
+      "--json",
+    ]);
     const payload = JSON.parse(result.output.join("\\n"));
     assert.equal(result.result, 0);
-    assert.equal(readFileSync(join(root, "local/paths.toml"), "utf8"), `stale-json = ${JSON.stringify(localRepository)}  # note\n`);
-    assert.deepEqual(payload.validation.warnings, ['replaced the existing local path for "stale-json" in the local paths']);
+    assert.equal(
+      readFileSync(join(root, "local/paths.toml"), "utf8"),
+      `stale-json = ${JSON.stringify(localRepository)}  # note\n`,
+    );
+    assert.deepEqual(payload.validation.warnings, [
+      'replaced the existing local path for "stale-json" in the local paths',
+    ]);
     assert.equal(capture(() => main(["check"], root)).result, 0);
   });
 
@@ -995,19 +1249,20 @@ describe("charts add", () => {
     const original = `\uFEFF"bom-path" = ${JSON.stringify(oldRepository)} # note\r\n`;
     write("local/paths.toml", original);
 
-    const result = add(
-      "repository",
-      "bom-path",
-      { description: "Keeps path file formatting." },
-      ["--local-path", newRepository, "--json"],
-    );
+    const result = add("repository", "bom-path", { description: "Keeps path file formatting." }, [
+      "--local-path",
+      newRepository,
+      "--json",
+    ]);
     const payload = JSON.parse(result.output.join("\\n"));
     assert.equal(result.result, 0);
     assert.equal(
       readFileSync(join(root, "local/paths.toml"), "utf8"),
       `\uFEFF"bom-path" = ${JSON.stringify(newRepository)} # note\r\n`,
     );
-    assert.deepEqual(payload.validation.warnings, ['replaced the existing local path for "bom-path" in the local paths']);
+    assert.deepEqual(payload.validation.warnings, [
+      'replaced the existing local path for "bom-path" in the local paths',
+    ]);
   });
 
   test("keeps CRLF when it appends a local path", () => {
@@ -1020,12 +1275,10 @@ describe("charts add", () => {
     const original = `# Existing paths\r\n"alpha-app" = ${JSON.stringify(existingRepository)}\r\n`;
     write("local/paths.toml", original);
 
-    const result = add(
-      "repository",
-      "crlf-path",
-      { description: "Keeps CRLF line endings." },
-      ["--local-path", newRepository],
-    );
+    const result = add("repository", "crlf-path", { description: "Keeps CRLF line endings." }, [
+      "--local-path",
+      newRepository,
+    ]);
     assert.equal(result.result, 0, JSON.stringify({ output: result.output, errors: result.errors }));
     assert.equal(
       readFileSync(join(root, "local/paths.toml"), "utf8"),
@@ -1039,12 +1292,10 @@ describe("charts add", () => {
     execFileSync("git", ["init", "-q", localRepository]);
     write("local/paths.toml", 'stale-text = "/old"  # note\n');
 
-    const result = add(
-      "repository",
-      "stale-text",
-      { description: "Replaces a stale local path." },
-      ["--local-path", localRepository],
-    );
+    const result = add("repository", "stale-text", { description: "Replaces a stale local path." }, [
+      "--local-path",
+      localRepository,
+    ]);
     assert.equal(result.result, 0);
     assert.ok(result.output.includes('WARNING: replaced the existing local path for "stale-text" in the local paths'));
     assert.equal(capture(() => main(["check"], root)).result, 0);
@@ -1062,12 +1313,11 @@ describe("charts add", () => {
     ];
     for (const { id, text } of cases) {
       write("local/paths.toml", text);
-      const result = add(
-        "repository",
-        id,
-        { description: "Rejects an unsafe local path mapping." },
-        ["--local-path", localRepository, "--json"],
-      );
+      const result = add("repository", id, { description: "Rejects an unsafe local path mapping." }, [
+        "--local-path",
+        localRepository,
+        "--json",
+      ]);
       const payload = JSON.parse(result.output.join("\\n"));
       assert.equal(result.result, 3, id);
       assert.deepEqual(payload.error.details.errors, [
@@ -1131,12 +1381,11 @@ describe("charts add", () => {
     const original = `"same-path" = ${JSON.stringify(localRepository)} # note\n`;
     write("local/paths.toml", original);
 
-    const result = add(
-      "repository",
-      "same-path",
-      { description: "Keeps the existing local path." },
-      ["--local-path", localRepository, "--json"],
-    );
+    const result = add("repository", "same-path", { description: "Keeps the existing local path." }, [
+      "--local-path",
+      localRepository,
+      "--json",
+    ]);
     const payload = JSON.parse(result.output.join("\\n"));
     assert.equal(result.result, 0);
     assert.deepEqual(payload.validation.warnings, []);
@@ -1194,12 +1443,11 @@ describe("charts add", () => {
     execFileSync("git", ["init", "-q", localRepository]);
     const original = `alpha-app = ${JSON.stringify(localRepository)}\n`;
     write("local/paths.toml", original);
-    const result = add(
-      "repository",
-      "rollback-repository",
-      { description: "Has an invalid local path." },
-      ["--local-path", join(temporary, "missing-repository"), "--json"],
-    );
+    const result = add("repository", "rollback-repository", { description: "Has an invalid local path." }, [
+      "--local-path",
+      join(temporary, "missing-repository"),
+      "--json",
+    ]);
     const payload = JSON.parse(result.output.join("\\n"));
     assert.equal(result.result, 3);
     assert.equal(payload.error.code, "invalid-entry");
@@ -1211,12 +1459,11 @@ describe("charts add", () => {
 
   test("removes a new path map after validation fails", () => {
     assert.equal(existsSync(join(root, "local/paths.toml")), false);
-    const result = add(
-      "repository",
-      "rollback-without-map",
-      { description: "Has an invalid local path." },
-      ["--local-path", join(temporary, "missing-repository"), "--json"],
-    );
+    const result = add("repository", "rollback-without-map", { description: "Has an invalid local path." }, [
+      "--local-path",
+      join(temporary, "missing-repository"),
+      "--json",
+    ]);
     assert.equal(result.result, 3);
     assert.equal(existsSync(join(root, "repositories/rollback-without-map.toml")), false);
     assert.equal(existsSync(join(root, "local/paths.toml")), false);
@@ -1242,12 +1489,10 @@ describe("charts add", () => {
 
   test("adds repository tags and appends them without changing prior tag text", () => {
     const originalTags = readFileSync(join(root, "tags.toml"), "utf8");
-    const result = add(
-      "repository",
-      "demo",
-      { description: "Demo.", tags: ["data-pipeline"] },
-      ["--new-tag", "data-pipeline=Moves data between systems."],
-    );
+    const result = add("repository", "demo", { description: "Demo.", tags: ["data-pipeline"] }, [
+      "--new-tag",
+      "data-pipeline=Moves data between systems.",
+    ]);
     assert.equal(result.result, 0, JSON.stringify({ output: result.output, errors: result.errors }));
     assert.equal(
       readFileSync(join(root, "tags.toml"), "utf8"),
@@ -1261,25 +1506,26 @@ describe("charts add", () => {
   test("adds a separator when tags.toml has no final newline", () => {
     const originalTags = 'utility = "Shared tools."\nlibrary = "Reusable code."';
     write("tags.toml", originalTags);
-    const result = add(
-      "repository",
-      "newline-tag",
-      { description: "Newline tag.", tags: ["data-pipeline"] },
-      ["--new-tag", "data-pipeline=Moves data."],
-    );
+    const result = add("repository", "newline-tag", { description: "Newline tag.", tags: ["data-pipeline"] }, [
+      "--new-tag",
+      "data-pipeline=Moves data.",
+    ]);
     assert.equal(result.result, 0, JSON.stringify({ output: result.output, errors: result.errors }));
-    assert.equal(
-      readFileSync(join(root, "tags.toml"), "utf8"),
-      `${originalTags}\ndata-pipeline = "Moves data."\n`,
-    );
+    assert.equal(readFileSync(join(root, "tags.toml"), "utf8"), `${originalTags}\ndata-pipeline = "Moves data."\n`);
   });
 
   test("rejects an undefined tag without --new-tag and writes nothing", () => {
     const originalTags = readFileSync(join(root, "tags.toml"), "utf8");
-    const result = add("repository", "missing-tag", { description: "Missing tag.", tags: ["data-pipeline"] }, ["--json"]);
+    const result = add("repository", "missing-tag", { description: "Missing tag.", tags: ["data-pipeline"] }, [
+      "--json",
+    ]);
     const payload = JSON.parse(result.output.join("\\n"));
     assert.equal(result.result, 3);
-    assert.ok(payload.error.details.errors.includes('repository missing-tag: tag "data-pipeline" is not defined in the tag list'));
+    assert.ok(
+      payload.error.details.errors.includes(
+        'repository missing-tag: tag "data-pipeline" is not defined in the tag list',
+      ),
+    );
     assert.equal(existsSync(join(root, "repositories/missing-tag.toml")), false);
     assert.equal(readFileSync(join(root, "tags.toml"), "utf8"), originalTags);
     assert.equal(existsSync(join(root, "local/paths.toml")), false);
@@ -1296,12 +1542,11 @@ describe("charts add", () => {
       { id: "unused-tag", name: "unused-tag", tags: [] },
     ];
     for (const item of cases) {
-      const result = add(
-        "repository",
-        item.id,
-        { description: "Invalid new tag.", tags: item.tags },
-        ["--new-tag", `${item.name}=New description.`, "--json"],
-      );
+      const result = add("repository", item.id, { description: "Invalid new tag.", tags: item.tags }, [
+        "--new-tag",
+        `${item.name}=New description.`,
+        "--json",
+      ]);
       assert.equal(result.result, 3, item.name);
       assert.equal(existsSync(join(root, `repositories/${item.id}.toml`)), false);
       assert.equal(readFileSync(join(root, "tags.toml"), "utf8"), originalTags);
@@ -1325,7 +1570,15 @@ describe("charts add", () => {
     for (const item of cases) {
       const result = add(item.kind, item.id, { description: "Usage error." }, item.extra);
       assert.equal(result.result, 1, item.id);
-      assert.equal(existsSync(join(root, `${item.kind === "system" ? "systems" : item.kind === "external" ? "externals" : "repositories"}/${item.id}.toml`)), false);
+      assert.equal(
+        existsSync(
+          join(
+            root,
+            `${item.kind === "system" ? "systems" : item.kind === "external" ? "externals" : "repositories"}/${item.id}.toml`,
+          ),
+        ),
+        false,
+      );
       assert.equal(readFileSync(join(root, "tags.toml"), "utf8"), originalTags);
       assert.equal(existsSync(join(root, "local/paths.toml")), false);
     }
@@ -1358,12 +1611,10 @@ describe("charts add", () => {
 
   test("escapes a new tag description and returns exact text from show", () => {
     const description = 'Moves "quoted" data with \\ paths, café, and key=value.';
-    const result = add(
-      "repository",
-      "escaped-tag",
-      { description, tags: ["escaped-tag"] },
-      ["--new-tag", `escaped-tag=${description}`],
-    );
+    const result = add("repository", "escaped-tag", { description, tags: ["escaped-tag"] }, [
+      "--new-tag",
+      `escaped-tag=${description}`,
+    ]);
     assert.equal(result.result, 0, JSON.stringify({ output: result.output, errors: result.errors }));
     assert.equal(capture(() => main(["check"], root)).result, 0);
     const tags = parseToml(readFileSync(join(root, "tags.toml"), "utf8")) as Record<string, unknown>;
@@ -1374,12 +1625,13 @@ describe("charts add", () => {
   });
 
   test("returns new tag names in JSON order without adding a path field", () => {
-    const result = add(
-      "repository",
-      "json-tags",
-      { description: "JSON tags.", tags: ["first-tag", "second-tag"] },
-      ["--new-tag", "first-tag=First.", "--new-tag", "second-tag=Second.", "--json"],
-    );
+    const result = add("repository", "json-tags", { description: "JSON tags.", tags: ["first-tag", "second-tag"] }, [
+      "--new-tag",
+      "first-tag=First.",
+      "--new-tag",
+      "second-tag=Second.",
+      "--json",
+    ]);
     const payload = JSON.parse(result.output.join("\\n"));
     assert.equal(result.result, 0);
     assert.deepEqual(payload.new_tags, ["first-tag", "second-tag"]);
@@ -1400,10 +1652,20 @@ describe("charts add", () => {
     assert.equal(payload.error.code, "usage");
     assert.ok(payload.error.message.includes("not valid JSON"));
 
-    const validationFailure = capture(() => main([
-      "add", "repository", "text-path-failure", "--data", '{"description":"Failure output."}',
-      "--local-path", join(temporary, "missing-path"),
-    ], root));
+    const validationFailure = capture(() =>
+      main(
+        [
+          "add",
+          "repository",
+          "text-path-failure",
+          "--data",
+          '{"description":"Failure output."}',
+          "--local-path",
+          join(temporary, "missing-path"),
+        ],
+        root,
+      ),
+    );
     assert.equal(validationFailure.result, 3);
     assert.ok(validationFailure.errors.some((line) => line.includes("path does not exist")));
     assert.ok(validationFailure.errors.some((line) => line.includes("validation failed")));
@@ -1433,7 +1695,8 @@ describe("charts set", () => {
   });
 
   test("adds a missing field in template order and keeps all other text", () => {
-    const original = '# header\ndescription = "Alpha application."\n# before system\nsystem = "alpha"\ntags = ["utility"]\n# footer\n';
+    const original =
+      '# header\ndescription = "Alpha application."\n# before system\nsystem = "alpha"\ntags = ["utility"]\n# footer\n';
     write("repositories/alpha-app.toml", original);
     const result = update("alpha-app", { "ticket-key": "NEW" }, ["--json"]);
     const payload = JSON.parse(result.output.join("\\n"));
@@ -1481,7 +1744,8 @@ describe("charts set", () => {
       const store = new TomlStore(root, chartsRoot);
       const result = store.updateEntry("repository", id, { description: "Updated." }, ["description"]);
       assert.equal(result.status, "invalid", id);
-      if (result.status === "invalid") assert.ok(result.errors.join(" ").includes(item.reason), result.errors.join(" "));
+      if (result.status === "invalid")
+        assert.ok(result.errors.join(" ").includes(item.reason), result.errors.join(" "));
       assert.equal(readFileSync(join(root, path), "utf8"), original);
     }
   });
@@ -1494,14 +1758,26 @@ describe("charts set", () => {
     const pathResult = update("alpha-app", undefined, ["--local-path", work, "--json"]);
     const pathPayload = JSON.parse(pathResult.output.join("\\n"));
     assert.equal(pathResult.result, 0, JSON.stringify({ output: pathResult.output, errors: pathResult.errors }));
-    assert.ok(pathPayload.validation.warnings.some((warning: string) => warning.includes("replaced the existing local path")));
-    assert.equal(readFileSync(join(root, "local/paths.toml"), "utf8"), `alpha-app = ${JSON.stringify(work)} # keep note\n`);
+    assert.ok(
+      pathPayload.validation.warnings.some((warning: string) => warning.includes("replaced the existing local path")),
+    );
+    assert.equal(
+      readFileSync(join(root, "local/paths.toml"), "utf8"),
+      `alpha-app = ${JSON.stringify(work)} # keep note\n`,
+    );
 
-    const tagResult = update("alpha-app", { tags: ["utility", "data-pipeline"] }, ["--new-tag", "data-pipeline=Moves data.", "--json"]);
+    const tagResult = update("alpha-app", { tags: ["utility", "data-pipeline"] }, [
+      "--new-tag",
+      "data-pipeline=Moves data.",
+      "--json",
+    ]);
     const tagPayload = JSON.parse(tagResult.output.join("\\n"));
     assert.equal(tagResult.result, 0, JSON.stringify({ output: tagResult.output, errors: tagResult.errors }));
     assert.deepEqual(tagPayload.new_tags, ["data-pipeline"]);
-    assert.equal((parseToml(readFileSync(join(root, "tags.toml"), "utf8")) as Record<string, unknown>)["data-pipeline"], "Moves data.");
+    assert.equal(
+      (parseToml(readFileSync(join(root, "tags.toml"), "utf8")) as Record<string, unknown>)["data-pipeline"],
+      "Moves data.",
+    );
   });
 
   test("sets only a named catalog path without creating a catalog commit", () => {
@@ -1510,7 +1786,18 @@ describe("charts set", () => {
     execFileSync("git", ["init", "-q", work]);
     write("local/paths.toml", 'alpha-app = "/old/path"\n');
     execFileSync("git", ["-C", root, "add", ".gitignore"]);
-    execFileSync("git", ["-C", root, "-c", "user.name=Charts Test", "-c", "user.email=charts@example.com", "commit", "--quiet", "-m", "Track catalog ignore rules"]);
+    execFileSync("git", [
+      "-C",
+      root,
+      "-c",
+      "user.name=Charts Test",
+      "-c",
+      "user.email=charts@example.com",
+      "commit",
+      "--quiet",
+      "-m",
+      "Track catalog ignore rules",
+    ]);
     assert.equal(execFileSync("git", ["-C", root, "status", "--porcelain"], { encoding: "utf8" }).trim(), "");
     const headBefore = execFileSync("git", ["-C", root, "log", "-1", "--format=%H"], { encoding: "utf8" }).trim();
 
@@ -1561,13 +1848,17 @@ describe("charts set", () => {
     mkdirSync(work);
     execFileSync("git", ["init", "-q", work]);
     execFileSync("git", ["-C", work, "remote", "add", "origin", "https://example.com/other.git"]);
-    const result = update("alpha-app", { remote: "https://example.com/wanted.git", tags: ["utility", "data-pipeline"] }, [
-      "--local-path", work,
-      "--new-tag", "data-pipeline=Moves data.",
-      "--json",
-    ]);
+    const result = update(
+      "alpha-app",
+      { remote: "https://example.com/wanted.git", tags: ["utility", "data-pipeline"] },
+      ["--local-path", work, "--new-tag", "data-pipeline=Moves data.", "--json"],
+    );
     assert.equal(result.result, 3);
-    assert.ok(JSON.parse(result.output.join("\\n")).error.details.errors.some((error: string) => error.includes("remote does not match")));
+    assert.ok(
+      JSON.parse(result.output.join("\\n")).error.details.errors.some((error: string) =>
+        error.includes("remote does not match"),
+      ),
+    );
     assert.equal(readFileSync(join(root, "repositories/alpha-app.toml"), "utf8"), originalEntry);
     assert.equal(readFileSync(join(root, "local/paths.toml"), "utf8"), originalPaths);
     assert.equal(readFileSync(join(root, "tags.toml"), "utf8"), originalTags);
@@ -1601,7 +1892,11 @@ describe("charts set", () => {
     const before = readFileSync(file, "utf8");
     const result = update("alpha-app", { key: "ABC" }, ["--json"]);
     assert.equal(result.result, 3);
-    assert.ok(JSON.parse(result.output.join("\\n")).error.details.errors.includes("repository alpha-app: unknown field(s): key"));
+    assert.ok(
+      JSON.parse(result.output.join("\\n")).error.details.errors.includes(
+        "repository alpha-app: unknown field(s): key",
+      ),
+    );
     assert.equal(readFileSync(file, "utf8"), before);
   });
 
@@ -1638,10 +1933,11 @@ describe("catalog commands", () => {
   test("derives system dependencies from repository dependencies", () => {
     const catalog = new CatalogIndex(new TomlStore(root, chartsRoot).load());
     const result = dependenciesFor(catalog, catalog.get("alpha")!);
-    assert.deepEqual(result.system_dependencies, [
-      { id: "beta", type: "system", via_repositories: ["alpha-app"] },
-    ]);
-    assert.deepEqual((result.dependencies as Array<{ id: string }>).map((edge) => edge.id), ["beta-lib", "stripe"]);
+    assert.deepEqual(result.system_dependencies, [{ id: "beta", type: "system", via_repositories: ["alpha-app"] }]);
+    assert.deepEqual(
+      (result.dependencies as Array<{ id: string }>).map((edge) => edge.id),
+      ["beta-lib", "stripe"],
+    );
   });
 
   test("finds reverse dependencies for repositories, externals, and systems", () => {
@@ -1650,8 +1946,14 @@ describe("catalog commands", () => {
     const external = reverseDependencies(catalog, catalog.get("stripe")!);
     const system = reverseDependencies(catalog, catalog.get("beta")!);
 
-    assert.deepEqual(new Set((repository.dependents as Array<{ id: string }>).map((item) => item.id)), new Set(["alpha-app", "gamma-app"]));
-    assert.deepEqual((external.dependents as Array<{ id: string }>).map((item) => item.id), ["alpha-app"]);
+    assert.deepEqual(
+      new Set((repository.dependents as Array<{ id: string }>).map((item) => item.id)),
+      new Set(["alpha-app", "gamma-app"]),
+    );
+    assert.deepEqual(
+      (external.dependents as Array<{ id: string }>).map((item) => item.id),
+      ["alpha-app"],
+    );
     assert.deepEqual(
       new Set((system.dependents as Array<{ id: string; type: string }>).map((item) => `${item.type}:${item.id}`)),
       new Set(["repository:alpha-app", "repository:gamma-app", "system:alpha", "system:gamma"]),
@@ -1663,7 +1965,10 @@ describe("catalog commands", () => {
     mkdirSync(work);
     execFileSync("git", ["init", "-q", work]);
     write("local/paths.toml", `alpha-app = "${work}"\n`);
-    const result = showEntry({ index: new CatalogIndex(new TomlStore(root, chartsRoot).load()), git: new GitCli(root) }, new CatalogIndex(new TomlStore(root, chartsRoot).load()).get("alpha-app")!);
+    const result = showEntry(
+      { index: new CatalogIndex(new TomlStore(root, chartsRoot).load()), git: new GitCli(root) },
+      new CatalogIndex(new TomlStore(root, chartsRoot).load()).get("alpha-app")!,
+    );
     assert.equal(result.local_path, work);
     assert.equal(result.local_path_status, "ok");
   });
@@ -1672,7 +1977,10 @@ describe("catalog commands", () => {
     const { result, output } = capture(() => main(["find", "alpha", "--json"], root));
     const payload = JSON.parse(output.join("\n"));
     assert.equal(result, 0);
-    assert.deepEqual(payload.entries.map((entry: { id: string }) => entry.id), ["alpha-app", "alpha"]);
+    assert.deepEqual(
+      payload.entries.map((entry: { id: string }) => entry.id),
+      ["alpha-app", "alpha"],
+    );
   });
 
   test("matches externals without a status as active", () => {
@@ -1681,7 +1989,10 @@ describe("catalog commands", () => {
     const payload = JSON.parse(output.join("\n"));
     assert.equal(result, 0);
     const externals = payload.entries.filter((entry: { type: string }) => entry.type === "external");
-    assert.deepEqual(externals.map((entry: { id: string }) => entry.id), ["stripe"]);
+    assert.deepEqual(
+      externals.map((entry: { id: string }) => entry.id),
+      ["stripe"],
+    );
   });
 
   test("lists archived externals in the status filter", () => {
@@ -1710,7 +2021,8 @@ describe("catalog commands", () => {
 
   /** Copies the Charts command and code into the named catalog fixture. */
   function installCommand(): void {
-    for (const folder of ["bin", "scripts", "src"]) cpSync(join(REPO_ROOT, folder), join(root, folder), { recursive: true });
+    for (const folder of ["bin", "scripts", "src"])
+      cpSync(join(REPO_ROOT, folder), join(root, folder), { recursive: true });
     copyFileSync(join(REPO_ROOT, "package.json"), join(root, "package.json"));
     symlinkSync(join(REPO_ROOT, "node_modules"), join(root, "node_modules"));
   }
@@ -1742,7 +2054,11 @@ describe("catalog commands", () => {
     installCommand();
     const env = registeredEnv();
     const linked = runLinked(["find", "--catalog", "nautilus", "--json"], env);
-    const script = spawnSync(process.execPath, [realpathSync(join(root, "scripts/charts.ts")), "find", "--catalog", "nautilus", "--json"], { cwd: root, encoding: "utf8", env });
+    const script = spawnSync(
+      process.execPath,
+      [realpathSync(join(root, "scripts/charts.ts")), "find", "--catalog", "nautilus", "--json"],
+      { cwd: root, encoding: "utf8", env },
+    );
     assert.equal(script.status, 0, script.stdout + script.stderr);
     assert.equal(linked.status, 0, linked.stdout + linked.stderr);
     assert.equal(linked.stderr, "");
@@ -1828,9 +2144,9 @@ describe("typed errors", () => {
   });
 
   test("tracks new entries in the named catalog", () => {
-    const result = capture(() => main([
-      "add", "system", "unignored", "--data", '{"description":"Example."}', "--json",
-    ], root));
+    const result = capture(() =>
+      main(["add", "system", "unignored", "--data", '{"description":"Example."}', "--json"], root),
+    );
     assert.equal(result.result, 0, result.output.join("\\n"));
     assert.equal(existsSync(join(root, "systems/unignored.toml")), true);
     assert.equal(
@@ -1865,7 +2181,13 @@ describe("typed errors", () => {
   test("add and set give invalid-entry with the validation errors and warnings", () => {
     write("externals/old-api.toml", 'description = "Retired API."\nstatus = "archived"\n');
     const added = assertError(
-      ["add", "repository", "bad-repo", "--data", JSON.stringify({ description: "Bad.", tags: ["unknown"], "depends-on": [{ id: "old-api" }] })],
+      [
+        "add",
+        "repository",
+        "bad-repo",
+        "--data",
+        JSON.stringify({ description: "Bad.", tags: ["unknown"], "depends-on": [{ id: "old-api" }] }),
+      ],
       "invalid-entry",
       3,
       "could not add repository bad-repo: validation failed",
@@ -1880,11 +2202,19 @@ describe("typed errors", () => {
       3,
       "could not set repository beta-lib: validation failed",
     );
-    assert.deepEqual(updated.details, { errors: ['repository beta-lib: system "missing" does not name a system'], warnings: [] });
+    assert.deepEqual(updated.details, {
+      errors: ['repository beta-lib: system "missing" does not name a system'],
+      warnings: [],
+    });
   });
 
   test("deps on an external entry is a usage error with the ID", () => {
-    const error = assertError(["deps", "stripe"], "usage", 1, "deps supports repositories and systems, not external entries: stripe");
+    const error = assertError(
+      ["deps", "stripe"],
+      "usage",
+      1,
+      "deps supports repositories and systems, not external entries: stripe",
+    );
     assert.deepEqual(error.details, { id: "stripe" });
   });
 
@@ -1898,13 +2228,18 @@ describe("typed errors", () => {
   test("--json before the command applies to it", () => {
     const result = capture(() => main(["--json", "find", "alpha-app"], root));
     assert.equal(result.result, 0, result.errors.join("\n"));
-    assert.deepEqual(JSON.parse(result.output.join("\n")).entries.map((entry: { id: string }) => entry.id), ["alpha-app"]);
+    assert.deepEqual(
+      JSON.parse(result.output.join("\n")).entries.map((entry: { id: string }) => entry.id),
+      ["alpha-app"],
+    );
   });
 
   test("an error that is not a Charts error is external", () => {
     const json = capture(() => renderError(true, new Error("disk full")));
     assert.equal(json.result, 4);
-    assert.deepEqual(JSON.parse(json.output.join("\n")), { error: { code: "external", message: "disk full", details: {} } });
+    assert.deepEqual(JSON.parse(json.output.join("\n")), {
+      error: { code: "external", message: "disk full", details: {} },
+    });
     const text = capture(() => renderError(false, "odd"));
     assert.deepEqual([text.result, text.output, text.errors], [4, [], ["ERROR: odd"]]);
   });

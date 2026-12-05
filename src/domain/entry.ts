@@ -75,7 +75,10 @@ export function entryStatus(entry: Entry): unknown {
 
 export function compact(value: unknown): string {
   if (Array.isArray(value)) return value.map(compact).join(", ");
-  if (isRecord(value)) return Object.entries(value).map(([key, item]) => `${key}=${compact(item)}`).join(", ");
+  if (isRecord(value))
+    return Object.entries(value)
+      .map(([key, item]) => `${key}=${compact(item)}`)
+      .join(", ");
   return String(value).replace(/\s+/g, " ").trim();
 }
 
