@@ -11,7 +11,7 @@ export type Ports = {
   catalogGit?: CatalogGit;
   catalogPath?: string;
   catalogRemote?: string;
-  catalogName?: string;
+  catalogName?: string | undefined;
   catalogs?: readonly RelatedCatalog[];
   allCatalogs?: boolean;
 };

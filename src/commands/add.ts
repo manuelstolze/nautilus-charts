@@ -5,7 +5,7 @@ import { validateEntryData, validateNewTags, validationMaps, type NewTag } from 
 import { checkCatalog } from "./check.ts";
 import type { Ports } from "./context.ts";
 
-export type AddOptions = { kind: Kind; id: string; data: Data; localPath?: string; newTags?: readonly NewTag[] };
+export type AddOptions = { kind: Kind; id: string; data: Data; localPath?: string | undefined; newTags?: readonly NewTag[] | undefined };
 export type AddResult =
   | { ok: true; type: Kind; id: string; validation: Finding; newTags: string[] }
   | { ok: false; error: ChartsError };

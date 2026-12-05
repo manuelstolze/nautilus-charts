@@ -18,9 +18,9 @@ export type Snapshot = {
 export type NamedCatalogSnapshot = { name: string; snapshot: Snapshot };
 export type CatalogIndexOptions = {
   /** The catalog that owns the primary snapshot. */
-  catalogName?: string;
+  catalogName?: string | undefined;
   /** Other registered catalogs that are available for global ID lookups. */
-  catalogs?: readonly NamedCatalogSnapshot[];
+  catalogs?: readonly NamedCatalogSnapshot[] | undefined;
 };
 
 export class CatalogIndex {

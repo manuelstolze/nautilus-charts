@@ -13,9 +13,9 @@ import type { Ports } from "./context.ts";
 
 export type SetOptions = {
   id: string;
-  data?: Data;
-  localPath?: string;
-  newTags?: readonly NewTag[];
+  data?: Data | undefined;
+  localPath?: string | undefined;
+  newTags?: readonly NewTag[] | undefined;
 };
 export type SetResult =
   | { ok: true; type: Kind; id: string; changed: string[]; newTags: string[]; validation: Finding }
