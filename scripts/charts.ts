@@ -23,6 +23,7 @@ import {
   type Options,
 } from "../src/adapters/cli.ts";
 import { CatalogGitCli } from "../src/adapters/catalog-git.ts";
+import { isInsideRoot } from "../src/adapters/charts-root.ts";
 import { FileCatalogRegistry, defaultCatalogRegistryPath } from "../src/adapters/catalog-registry.ts";
 import { syncDueCatalogs } from "../src/adapters/catalog-sync.ts";
 import { FileCatalogSyncState } from "../src/adapters/catalog-sync-state.ts";
@@ -199,6 +200,7 @@ function runCatalogCommand(options: Options, root: string, registry: FileCatalog
   }
   const remote = options.remote!;
   const path = resolve(options.path!);
+  if (isInsideRoot(root, path)) throw new ChartsError("usage", "a catalog must not lie inside the Charts root");
   const existing = registry.list().find((catalog) => catalog.name === name || catalog.path === path || catalog.remote === remote);
   if (existing) throw new ChartsError("usage", `catalog name, path, or remote is already registered as ${JSON.stringify(existing.name)}`);
   const catalogGit = new CatalogGitCli();

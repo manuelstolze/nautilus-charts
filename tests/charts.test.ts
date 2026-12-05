@@ -325,6 +325,64 @@ describe("named catalog setup", () => {
     assert.match(JSON.parse(missingCatalog.output.join("\\n")).error.message, /--catalog is required/);
   });
 
+  test("refuses catalog paths at or inside the Charts root and creates nothing", () => {
+    const remote = join(temporary, "guarded.git");
+    execFileSync("git", ["init", "--bare", "--quiet", remote]);
+    const outside = join(temporary, "outside");
+    mkdirSync(outside);
+    symlinkSync(chartsRoot, join(temporary, "charts-link"));
+    const registryBefore = readFileSync(registryPath, "utf8");
+    const rootEntries = execFileSync("ls", ["-A", chartsRoot], { encoding: "utf8" });
+    const cases: Array<{ label: string; path: string; created: string }> = [
+      { label: "root", path: chartsRoot, created: chartsRoot },
+      { label: "child", path: join(chartsRoot, "x", "work"), created: join(chartsRoot, "x") },
+      { label: "dot-dot", path: join("..", "charts", "work"), created: join(chartsRoot, "work") },
+      { label: "symbolic link", path: join(temporary, "charts-link", "work"), created: join(chartsRoot, "work") },
+    ];
+    const originalCwd = process.cwd();
+    process.chdir(outside);
+    try {
+      for (const action of ["create", "clone"]) {
+        for (const { label, path, created } of cases) {
+          const argv = ["catalog", action, "work", "--path", path, "--remote", remote];
+          const json = capture(() => runCharts([...argv, "--json"], chartsRoot, registryPath));
+          assert.equal(json.result, 1, `${action} ${label}`);
+          const error = JSON.parse(json.output.join("\n")).error;
+          assert.equal(error.code, "usage", `${action} ${label}`);
+          assert.match(error.message, /a catalog must not lie inside the Charts root/);
+          const text = capture(() => runCharts(argv, chartsRoot, registryPath));
+          assert.equal(text.result, 1, `${action} ${label}`);
+          assert.match([...text.output, ...text.errors].join("\n"), /a catalog must not lie inside the Charts root/);
+          if (created !== chartsRoot) assert.equal(existsSync(created), false, `${action} ${label}`);
+          assert.equal(existsSync(join(chartsRoot, ".git")), false, `${action} ${label}`);
+          assert.equal(execFileSync("ls", ["-A", chartsRoot], { encoding: "utf8" }), rootEntries);
+          assert.equal(readFileSync(registryPath, "utf8"), registryBefore, `${action} ${label}`);
+        }
+      }
+    } finally {
+      process.chdir(originalCwd);
+    }
+  });
+
+  test("registers the absolute path of a relative catalog path outside the Charts root", () => {
+    const remote = join(temporary, "relative.git");
+    const cwd = join(temporary, "cwd");
+    mkdirSync(cwd);
+    const originalCwd = process.cwd();
+    process.chdir(cwd);
+    try {
+      const created = capture(() => runCharts([
+        "catalog", "create", "work", "--path", join("..", "data", "work"), "--remote", remote, "--json",
+      ], chartsRoot, registryPath));
+      assert.equal(created.result, 0, created.output.join("\n"));
+    } finally {
+      process.chdir(originalCwd);
+    }
+    const expected = join(temporary, "data", "work");
+    assert.equal(existsSync(join(expected, ".git")), true);
+    assert.equal(new FileCatalogRegistry(registryPath).get("work")?.path, expected);
+  });
+
 });
 
 describe("catalog validation", () => {
