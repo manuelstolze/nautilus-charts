@@ -1,0 +1,75 @@
+## list
+$ charts "catalog" "list"
+exit: 0
+--- stdout
+NAME	PATH	REMOTE
+nautilus	<TMP>/folio/nautilus	<TMP>/nautilus.git
+--- stderr
+
+## list (--json)
+$ charts "catalog" "list" "--json"
+exit: 0
+--- stdout
+{
+  "catalogs": [
+    {
+      "name": "nautilus",
+      "path": "<TMP>/folio/nautilus",
+      "remote": "<TMP>/nautilus.git",
+      "inside_charts_root": false
+    }
+  ]
+}
+--- stderr
+
+## list with a catalog inside the Charts root
+$ charts "catalog" "list"
+exit: 0
+--- stdout
+NAME	PATH	REMOTE
+inner	<TMP>/charts/catalogs/inner	<TMP>/inner.git
+nautilus	<TMP>/folio/nautilus	<TMP>/nautilus.git
+--- stderr
+WARNING: catalog inner lies inside the Charts root; a catalog must lie outside it
+
+## list with a catalog inside the Charts root (--json)
+$ charts "catalog" "list" "--json"
+exit: 0
+--- stdout
+{
+  "catalogs": [
+    {
+      "name": "inner",
+      "path": "<TMP>/charts/catalogs/inner",
+      "remote": "<TMP>/inner.git",
+      "inside_charts_root": true
+    },
+    {
+      "name": "nautilus",
+      "path": "<TMP>/folio/nautilus",
+      "remote": "<TMP>/nautilus.git",
+      "inside_charts_root": false
+    }
+  ]
+}
+--- stderr
+
+## create inside the Charts root
+$ charts "catalog" "create" "work" "--path" "<TMP>/charts/work" "--remote" "<TMP>/work.git"
+exit: 1
+--- stdout
+--- stderr
+ERROR: a catalog must not lie inside the Charts root
+
+## create inside the Charts root (--json)
+$ charts "catalog" "create" "work" "--path" "<TMP>/charts/work" "--remote" "<TMP>/work.git" "--json"
+exit: 1
+--- stdout
+{
+  "error": {
+    "code": "usage",
+    "message": "a catalog must not lie inside the Charts root",
+    "details": {}
+  }
+}
+--- stderr

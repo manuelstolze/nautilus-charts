@@ -180,7 +180,10 @@ function readSyncInterval(override?: number): number {
 }
 
 function runCatalogCommand(options: Options, root: string, registry: FileCatalogRegistry): number {
-  if (options.catalogAction === "list") return renderCatalogList(options.json, catalogList(registry));
+  if (options.catalogAction === "list") {
+    const catalogs = catalogList(registry).map((catalog) => ({ ...catalog, inside_charts_root: isInsideRoot(root, catalog.path) }));
+    return renderCatalogList(options.json, catalogs);
+  }
   const name = options.catalogName!;
   if (options.catalogAction === "sync") {
     const catalog = registry.get(name);

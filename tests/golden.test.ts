@@ -349,6 +349,24 @@ const CASES: Record<string, Case[]> = {
       argv: fixed("set", "alpha-app", "--data", "{"),
     },
   ],
+  catalog: [
+    { name: "list", argv: fixed("catalog", "list") },
+    {
+      name: "list with a catalog inside the Charts root",
+      argv: fixed("catalog", "list"),
+      setup: ({ temporary, projectRoot, registryPath }) => {
+        const path = join(projectRoot, "catalogs", "inner");
+        const remote = join(temporary, "inner.git");
+        execFileSync("git", ["init", "--bare", "--quiet", remote]);
+        new CatalogGitCli().initialize(path, remote);
+        new FileCatalogRegistry(registryPath).register({ name: "inner", path, remote });
+      },
+    },
+    {
+      name: "create inside the Charts root",
+      argv: ({ temporary, projectRoot }) => ["catalog", "create", "work", "--path", join(projectRoot, "work"), "--remote", join(temporary, "work.git")],
+    },
+  ],
   usage: [
     { name: "no command", argv: fixed() },
     { name: "unknown command", argv: fixed("list") },

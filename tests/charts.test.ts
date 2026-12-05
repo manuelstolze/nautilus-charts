@@ -307,12 +307,13 @@ describe("named catalog setup", () => {
     const listed = capture(() => main(["catalog", "list", "--json"], root));
     assert.equal(listed.result, 0);
     assert.deepEqual(JSON.parse(listed.output.join("\\n")).catalogs, [
-      { name: "nautilus", path: root, remote: execFileSync("git", ["-C", root, "remote", "get-url", "origin"], { encoding: "utf8" }).trim() },
-      { name: "shared", path: sharedPath, remote: sharedRemote },
-      { name: "work", path: workPath, remote: workRemote },
+      { name: "nautilus", path: root, remote: execFileSync("git", ["-C", root, "remote", "get-url", "origin"], { encoding: "utf8" }).trim(), inside_charts_root: false },
+      { name: "shared", path: sharedPath, remote: sharedRemote, inside_charts_root: false },
+      { name: "work", path: workPath, remote: workRemote, inside_charts_root: false },
     ]);
     const listedText = capture(() => main(["catalog", "list"], root));
     assert.equal(listedText.result, 0);
+    assert.deepEqual(listedText.errors, []);
     assert.deepEqual(listedText.output, [
       "NAME\tPATH\tREMOTE",
       `nautilus\t${root}\t${execFileSync("git", ["-C", root, "remote", "get-url", "origin"], { encoding: "utf8" }).trim()}`,
@@ -362,6 +363,45 @@ describe("named catalog setup", () => {
     } finally {
       process.chdir(originalCwd);
     }
+  });
+
+  test("flags a registered catalog inside the Charts root and still reads it", () => {
+    const insidePath = join(chartsRoot, "catalogs", "inner");
+    const insideRemote = join(temporary, "inner.git");
+    execFileSync("git", ["init", "--bare", "--quiet", insideRemote]);
+    new CatalogGitCli().initialize(insidePath, insideRemote);
+    writeFileSync(join(insidePath, "systems", "inner.toml"), 'description = "Inner system."\n', "utf8");
+    execFileSync("git", ["-C", insidePath, "add", "-A"]);
+    execFileSync("git", ["-C", insidePath, "-c", "user.name=Charts Test", "-c", "user.email=charts@example.com", "commit", "--quiet", "-m", "Seed catalog"]);
+    new FileCatalogRegistry(registryPath).register({ name: "inner", path: insidePath, remote: insideRemote });
+    const outsideRemote = execFileSync("git", ["-C", root, "remote", "get-url", "origin"], { encoding: "utf8" }).trim();
+
+    const listed = capture(() => runCharts(["catalog", "list", "--json"], chartsRoot, registryPath));
+    assert.equal(listed.result, 0);
+    assert.deepEqual(JSON.parse(listed.output.join("\n")).catalogs, [
+      { name: "inner", path: insidePath, remote: insideRemote, inside_charts_root: true },
+      { name: "nautilus", path: root, remote: outsideRemote, inside_charts_root: false },
+    ]);
+    const listedText = capture(() => runCharts(["catalog", "list"], chartsRoot, registryPath));
+    assert.equal(listedText.result, 0);
+    assert.deepEqual(listedText.output, [
+      "NAME\tPATH\tREMOTE",
+      `inner\t${insidePath}\t${insideRemote}`,
+      `nautilus\t${root}\t${outsideRemote}`,
+    ]);
+    assert.deepEqual(listedText.errors, [
+      "WARNING: catalog inner lies inside the Charts root; a catalog must lie outside it",
+    ]);
+
+    const found = capture(() => runCharts(["find", "Inner", "--catalog", "inner", "--json"], chartsRoot, registryPath, 60_000));
+    assert.equal(found.result, 0, found.output.join("\n"));
+    assert.deepEqual(JSON.parse(found.output.join("\n")).entries.map((entry: { id: string }) => entry.id), ["inner"]);
+    const shown = capture(() => runCharts(["show", "inner", "--catalog", "inner", "--json"], chartsRoot, registryPath, 60_000));
+    assert.equal(shown.result, 0, shown.output.join("\n"));
+    assert.equal(JSON.parse(shown.output.join("\n")).id, "inner");
+    const described = JSON.parse(capture(() => runCharts(["describe", "--json"], chartsRoot, registryPath)).output.join("\n"));
+    const catalogCommand = described.commands.find((command: { name: string }) => command.name === "catalog");
+    assert.match(catalogCommand.output.fields.catalogs, /inside_charts_root/);
   });
 
   test("registers the absolute path of a relative catalog path outside the Charts root", () => {
