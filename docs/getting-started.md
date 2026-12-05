@@ -32,12 +32,12 @@ Run the commands below from the Charts root, the folder where you cloned `nautil
 
 ## First machine
 
-Charts recommends keeping catalog repositories in the [Folio](../GLOSSARY.md#machine): the `./folio/` folder in the Charts root, with one child folder per catalog, such as `./folio/work/`. The Charts source repository ignores `./folio/`. Any other folder works too; pass it as `--path`.
+You choose where each catalog repository lives and pass that folder as `--path`. A relative path resolves against the current directory, and a catalog must not lie inside the Charts root: Charts refuses such a path. Because these commands run from the Charts root, the steps below use an absolute path. The folder `~/charts/work` is only an example outside the Charts root.
 
-1. Create the catalog. Charts makes an empty catalog repository in `./folio/work`, sets its `origin` remote, and registers it on this machine:
+1. Create the catalog. Charts makes an empty catalog repository in `~/charts/work`, sets its `origin` remote, and registers it on this machine:
 
    ```bash
-   charts catalog create work --path ./folio/work --remote https://example.com/charts-work.git
+   charts catalog create work --path ~/charts/work --remote https://example.com/charts-work.git
    ```
 
    Charts prints `Created catalog work`.
@@ -83,10 +83,10 @@ Charts recommends keeping catalog repositories in the [Folio](../GLOSSARY.md#mac
 
 On every further machine, clone the catalog from its remote instead of creating it. Install and link Charts first, as in [Set up Charts](#set-up-charts).
 
-1. Clone the catalog into the Folio and register it on this machine:
+1. Clone the catalog into a folder outside the Charts root, here the example `~/charts/work`, and register it on this machine:
 
    ```bash
-   charts catalog clone work --path ./folio/work --remote https://example.com/charts-work.git
+   charts catalog clone work --path ~/charts/work --remote https://example.com/charts-work.git
    ```
 
 2. The entries arrived with the clone, but this machine has no local paths yet. `charts show shop-storefront` reports `local_path_status=not configured`. Record the path of this machine's clone:

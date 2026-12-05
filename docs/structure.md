@@ -10,7 +10,6 @@ Charts is the system catalog of Nautilus. It lists repositories, the systems the
 
 ```
 nautilus-charts/
-├── folio/                    # the Folio: ignored, local named catalog repositories
 ├── templates/                # Charts-owned entry templates
 ├── bin/charts.js             # the charts command: Node check, then scripts/charts.ts
 ├── scripts/charts.ts         # composition root
@@ -28,7 +27,7 @@ nautilus-charts/
 └── .agents/skills/charts/SKILL.md
 ```
 
-One file per entry keeps lookups small. An agent reads only the entries it needs, and edits touch one file each. Named catalog repositories live in owner-selected folders. The recommended location is the [Folio](../GLOSSARY.md#machine), `./folio/<name>` in the Charts root; other folders work too. The source repository ignores the Folio. The registry is at `~/.config/nautilus-charts/catalogs.json`, or `$XDG_CONFIG_HOME/nautilus-charts/catalogs.json` when set.
+One file per entry keeps lookups small. An agent reads only the entries it needs, and edits touch one file each. Named catalog repositories live in folders that their owner chooses, outside the Charts root. The registry is at `~/.config/nautilus-charts/catalogs.json`, or `$XDG_CONFIG_HOME/nautilus-charts/catalogs.json` when set.
 
 ## Code structure
 
@@ -166,9 +165,9 @@ Each named catalog, such as `work` or `personal`, is an independent Git reposito
 
 Charts contacts only registered catalog repositories. It never contacts listed code repositories. A due read syncs all registered catalogs every 15 minutes by default. `CHARTS_READ_SYNC_INTERVAL_MS` sets the interval in milliseconds; `0` syncs on every read. A write commits its entry and any new tags, then syncs only the changed catalog. `charts catalog sync <name>` syncs one catalog on request. Sync uses fast-forward updates, which move local history forward without a merge. Charts never force-pushes. A remote failure warns and keeps local data.
 
-`charts catalog list` prints each registered catalog's name, local path, and remote; `--json` returns `{ catalogs: [{ name, path, remote }] }`. It succeeds with an empty registry. `charts catalog create <name> --path <folder> --remote <url>` makes an empty local catalog. `charts catalog clone <name> --path <folder> --remote <url>` clones a catalog. Both register the selected folder and its one remote in this machine's registry. If no catalog is registered, commands that read or change catalog data return a usage error that names `charts catalog create` and `charts catalog clone`. A `--catalog <name>` option selects a catalog for scoped commands. With catalogs registered, `add`, `set`, `deps`, `rdeps`, `check`, and text search use `--catalog`. `show <id>` and exact-ID `find <id>` can search registered catalogs without it.
+`charts catalog list` prints each registered catalog's name, local path, and remote; `--json` returns `{ catalogs: [{ name, path, remote, inside_charts_root }] }`, where `inside_charts_root` is true when the path is the Charts root or lies inside it; the text output then prints one warning line for that catalog. It succeeds with an empty registry. `charts catalog create <name> --path <folder> --remote <url>` makes an empty local catalog. `charts catalog clone <name> --path <folder> --remote <url>` clones a catalog. Both register the selected folder and its one remote in this machine's registry. If no catalog is registered, commands that read or change catalog data return a usage error that names `charts catalog create` and `charts catalog clone`. A `--catalog <name>` option selects a catalog for scoped commands. With catalogs registered, `add`, `set`, `deps`, `rdeps`, `check`, and text search use `--catalog`. `show <id>` and exact-ID `find <id>` can search registered catalogs without it.
 
-The recommended `--path` is `./folio/<name>` in the Folio, such as `./folio/work/.git` and `./folio/private/.git`. Each child directory is a separate named catalog; `./folio/` itself is not a catalog. Other folders and catalog names remain supported. [docs/getting-started.md](getting-started.md) walks through creating the first catalog and cloning it on a further machine.
+The catalog owner chooses `--path`. A relative path resolves against the current directory. A catalog must not lie inside the Charts root: `catalog create` and `catalog clone` refuse a path that is the Charts root or lies inside it, after resolving `..` and symbolic links, with the error code `usage`, and create nothing. For example, `--path ~/charts/work` keeps a catalog outside the Charts root. [docs/getting-started.md](getting-started.md) walks through creating the first catalog and cloning it on a further machine.
 
 ## The `charts` command
 
@@ -183,7 +182,7 @@ The `charts` command, `bin/charts.js`, is the entry point. It is plain JavaScrip
 | `check --catalog <name>` | Validate one catalog and its links to registered catalogs. |
 | `add <system|repository|external> <id> --catalog <name> --data '<JSON>' [--local-path <path>] [--new-tag <name>=<description>]... [--json]` | Create an entry, check it, commit the entry and new tags, and sync only the selected catalog. |
 | `set <id> --catalog <name> [--data '<JSON>'] [--local-path <path>] [--new-tag <name>=<description>]... [--json]` | Update an entry, check it, commit the entry and new tags, and sync only the selected catalog. |
-| `catalog list [--json]` | List registered catalogs, including their local paths and remotes. |
+| `catalog list [--json]` | List registered catalogs, including their local paths and remotes, and flag each one inside the Charts root. |
 | `catalog create <name> --path <folder> --remote <url>` | Make and register an empty catalog with one remote. |
 | `catalog clone <name> --path <folder> --remote <url>` | Clone and register a catalog. |
 | `catalog sync <name>` | Sync one catalog on request. |

@@ -49,10 +49,10 @@ Entry paths below are relative to the selected named catalog.
 - A Repository may set optional `install-command` and `check-command` fields. Each value must be a non-empty, one-line string of at most 200 characters. Charts stores and validates these commands but never runs them. Put longer setup steps in a script and record the command that calls it.
 - Each named catalog stores its entries and tags in a separate Git repository. The Charts source repository stores no catalog entries.
 - Each named catalog has one configured `origin` remote (`origin` is Git's local name for the remote address). Each machine maps catalog names to local folders. A code Repository belongs to one Named catalog, and entry IDs are unique across all catalogs.
-- Keep named catalog repositories in the [Folio](GLOSSARY.md#machine), `./folio/<name>` in the Charts root. This is the recommended location; any other folder works too. Each child folder, such as `work/` or `private/`, is its own named catalog and Git repository. The Folio itself is not a catalog. The source repository ignores `./folio/` so it does not track those nested repositories.
+- The catalog owner chooses where each named catalog repository lives and passes that folder as `--path`. A relative `--path` resolves against the current directory. A catalog must not lie inside the Charts root: `charts catalog create` and `charts catalog clone` refuse such a path with a usage error. For example, `--path ~/charts/work` keeps a catalog outside the Charts root.
 - `depends-on` links can cross catalogs. A Repository's `system` link must name a System in the same catalog.
 - Catalog locations and code-repository paths stay on each machine. Each catalog keeps its own ignored path map.
-- `charts catalog list` prints each registered catalog's name, local path, and remote. It works when the registry is empty.
+- `charts catalog list` prints each registered catalog's name, local path, and remote, and warns about each catalog that lies inside the Charts root; `--json` reports this as `inside_charts_root`. It works when the registry is empty.
 - If no catalog is registered, commands that read or change catalog data fail with a usage error. Create or clone a named catalog first.
 - A due read syncs all registered catalogs. The default interval is 15 minutes. A write syncs only the catalog it changes. Charts uses fast-forward sync, which updates local history only when it can move forward without a merge. A failed sync warns and keeps local data. Charts never force-pushes.
 - Charts contacts only its own named catalog repositories. It never contacts or changes code repositories listed in a catalog.
@@ -141,7 +141,7 @@ npm run check
 
 The link puts the `charts` command on `PATH` when `~/.local/bin` is on it, whichever Node version nvm has active; do not use `npm link`. Link it once per machine. The command runs with plain Node and works from any folder.
 
-Next, follow [docs/getting-started.md](docs/getting-started.md) to create your first named catalog with `charts catalog create`, or to clone an existing one with `charts catalog clone`, in the recommended `./folio/<name>` folder. Charts stores the name-to-folder registry at `${XDG_CONFIG_HOME:-~/.config}/nautilus-charts/catalogs.json`; each machine keeps its own copy. Due reads sync all registered catalogs every 15 minutes by default. Set `CHARTS_READ_SYNC_INTERVAL_MS` to change the interval. Use `0` to sync on every read.
+Next, follow [docs/getting-started.md](docs/getting-started.md) to create your first named catalog with `charts catalog create`, or to clone an existing one with `charts catalog clone`, in a folder of your choice outside the Charts root. Charts stores the name-to-folder registry at `${XDG_CONFIG_HOME:-~/.config}/nautilus-charts/catalogs.json`; each machine keeps its own copy. Due reads sync all registered catalogs every 15 minutes by default. Set `CHARTS_READ_SYNC_INTERVAL_MS` to change the interval. Use `0` to sync on every read.
 
 Skills live in `.agents/skills/`. The links in `.claude/skills/` are tracked. When you add a skill, create its link with this command. Use the skill's path under `.agents/skills/` as `<path>`:
 
