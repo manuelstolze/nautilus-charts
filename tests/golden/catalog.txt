@@ -3,7 +3,7 @@ $ charts "catalog" "list"
 exit: 0
 --- stdout
 NAME	PATH	REMOTE
-nautilus	<TMP>/folio/nautilus	<TMP>/nautilus.git
+nautilus	<TMP>/catalogs/nautilus	<TMP>/nautilus.git
 --- stderr
 
 ## list (--json)
@@ -14,7 +14,7 @@ exit: 0
   "catalogs": [
     {
       "name": "nautilus",
-      "path": "<TMP>/folio/nautilus",
+      "path": "<TMP>/catalogs/nautilus",
       "remote": "<TMP>/nautilus.git",
       "inside_charts_root": false
     }
@@ -28,7 +28,7 @@ exit: 0
 --- stdout
 NAME	PATH	REMOTE
 inner	<TMP>/charts/catalogs/inner	<TMP>/inner.git
-nautilus	<TMP>/folio/nautilus	<TMP>/nautilus.git
+nautilus	<TMP>/catalogs/nautilus	<TMP>/nautilus.git
 --- stderr
 WARNING: catalog inner lies inside the Charts root; a catalog must lie outside it
 
@@ -46,7 +46,7 @@ exit: 0
     },
     {
       "name": "nautilus",
-      "path": "<TMP>/folio/nautilus",
+      "path": "<TMP>/catalogs/nautilus",
       "remote": "<TMP>/nautilus.git",
       "inside_charts_root": false
     }

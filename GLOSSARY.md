@@ -75,10 +75,6 @@ _Avoid_: Repository owner (for this meaning), owner (unqualified)
 A folder on one machine where Charts finds a Repository or a Named catalog. Each machine records its own.
 _Avoid_: Checkout, working copy, clone, main local copy
 
-**Folio**:
-The `folio/` folder in the Charts root that holds the local repositories of Named catalogs, one child folder per catalog, for example `folio/work/`. A Folio is not itself a Named catalog, and the Charts source repository ignores it.
-_Avoid_: Catalog folder, catalogs directory, workspace
-
 **Path map**:
 The machine-local file `<catalog>/local/paths.toml` of one Named catalog that maps Repository IDs to their Local paths. Git ignores it, and it is never synced.
 _Avoid_: Paths file, local config

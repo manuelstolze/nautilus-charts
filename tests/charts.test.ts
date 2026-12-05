@@ -51,7 +51,7 @@ function write(relativePath: string, content: string): string {
 function makeFixture(): void {
   temporary = mkdtempSync(join(tmpdir(), "charts-test-"));
   chartsRoot = join(temporary, "charts");
-  root = join(temporary, "folio", "nautilus");
+  root = join(temporary, "catalogs", "nautilus");
   registryPath = join(temporary, "config", "catalogs.json");
   mkdirSync(join(chartsRoot, "templates"), { recursive: true });
   for (const kind of ["system", "repository", "external"]) {

@@ -38,7 +38,7 @@ function gitRepository(path: string, remote?: string): void {
 function makeFixture(): Fixture {
   const temporary = mkdtempSync(join(tmpdir(), "charts-golden-"));
   const projectRoot = join(temporary, "charts");
-  const root = join(temporary, "folio", "nautilus");
+  const root = join(temporary, "catalogs", "nautilus");
   const registryPath = join(temporary, "config", "catalogs.json");
   const work = join(temporary, "work");
   const remote = join(temporary, "nautilus.git");
