@@ -15,7 +15,11 @@ import { MemoryStore } from "./fakes/memory-store.ts";
 import type { ChartsError, ErrorCode } from "../src/domain/errors.ts";
 
 /** The typed error of a failed result, after checking its code. */
-function failed(result: { ok: true } | { ok: false; error: ChartsError }, code: ErrorCode, message: string = code): ChartsError {
+function failed(
+  result: { ok: true } | { ok: false; error: ChartsError },
+  code: ErrorCode,
+  message: string = code,
+): ChartsError {
   assert.equal(result.ok, false, message);
   if (result.ok) throw new Error("unreachable");
   assert.equal(result.error.code, code, message);
@@ -116,7 +120,10 @@ describe("show use case", () => {
     const result = show(catalog(), "missing");
     assert.equal(result.ok, false);
     if (!result.ok) {
-      assert.deepEqual([result.error.code, result.error.category, result.error.message], ["entry-not-found", "not-found", "unknown entry ID: missing"]);
+      assert.deepEqual(
+        [result.error.code, result.error.category, result.error.message],
+        ["entry-not-found", "not-found", "unknown entry ID: missing"],
+      );
       assert.deepEqual(result.error.details, { id: "missing" });
     }
   });
@@ -169,7 +176,13 @@ describe("catalog read sync", () => {
     const warnings = syncDueCatalogs(catalogs, git, state, 1_000, 10_000);
     assert.deepEqual(attempts, ["offline", "online"]);
     assert.deepEqual(warnings, ['catalog "offline" could not sync; local data was kept']);
-    assert.deepEqual([...saved], [["offline", 10_000], ["online", 10_000]]);
+    assert.deepEqual(
+      [...saved],
+      [
+        ["offline", 10_000],
+        ["online", 10_000],
+      ],
+    );
 
     attempts.length = 0;
     assert.deepEqual(syncDueCatalogs(catalogs, git, state, 1_000, 10_500), []);
@@ -183,43 +196,69 @@ describe("relationships across named catalogs", () => {
   const facts = { localPaths: new Map(), localPathsIgnored: { ignored: true } };
 
   test("resolves dependency IDs in another registered catalog", () => {
-    const work = snapshot([{
-      kind: "repository",
-      id: "app",
-      data: { description: "Application.", "depends-on": [{ id: "shared-lib" }] },
-      file: "repositories/app.toml",
-    }]);
-    const shared = snapshot([{
-      kind: "repository",
-      id: "shared-lib",
-      data: { description: "Shared library." },
-      file: "repositories/shared-lib.toml",
-    }]);
-    const result = validateCatalog(work, facts, { catalogName: "work", catalogs: [{ name: "shared", snapshot: shared }] });
+    const work = snapshot([
+      {
+        kind: "repository",
+        id: "app",
+        data: { description: "Application.", "depends-on": [{ id: "shared-lib" }] },
+        file: "repositories/app.toml",
+      },
+    ]);
+    const shared = snapshot([
+      {
+        kind: "repository",
+        id: "shared-lib",
+        data: { description: "Shared library." },
+        file: "repositories/shared-lib.toml",
+      },
+    ]);
+    const result = validateCatalog(work, facts, {
+      catalogName: "work",
+      catalogs: [{ name: "shared", snapshot: shared }],
+    });
     assert.deepEqual(result.errors, []);
   });
 
   test("rejects duplicate IDs across catalogs and cross-catalog system links", () => {
     const work = snapshot([
       { kind: "system", id: "shared-id", data: { description: "Local system." }, file: "systems/shared-id.toml" },
-      { kind: "repository", id: "app", data: { description: "Application.", system: "shared-system" }, file: "repositories/app.toml" },
+      {
+        kind: "repository",
+        id: "app",
+        data: { description: "Application.", system: "shared-system" },
+        file: "repositories/app.toml",
+      },
     ]);
     const shared = snapshot([
       { kind: "system", id: "shared-id", data: { description: "Other system." }, file: "systems/shared-id.toml" },
-      { kind: "system", id: "shared-system", data: { description: "Other system." }, file: "systems/shared-system.toml" },
+      {
+        kind: "system",
+        id: "shared-system",
+        data: { description: "Other system." },
+        file: "systems/shared-system.toml",
+      },
     ]);
-    const result = validateCatalog(work, facts, { catalogName: "work", catalogs: [{ name: "shared", snapshot: shared }] });
-    assert.ok(result.errors.some((error) => error.includes('duplicate ID "shared-id"') && error.includes('catalog "shared"')));
-    assert.ok(result.errors.some((error) => error.includes('system "shared-system" names a system in another catalog')));
+    const result = validateCatalog(work, facts, {
+      catalogName: "work",
+      catalogs: [{ name: "shared", snapshot: shared }],
+    });
+    assert.ok(
+      result.errors.some((error) => error.includes('duplicate ID "shared-id"') && error.includes('catalog "shared"')),
+    );
+    assert.ok(
+      result.errors.some((error) => error.includes('system "shared-system" names a system in another catalog')),
+    );
   });
 
   test("reports missing or unreadable registered catalogs during dependency lookup", () => {
-    const work = snapshot([{
-      kind: "repository",
-      id: "app",
-      data: { description: "Application.", "depends-on": [{ id: "missing" }] },
-      file: "repositories/app.toml",
-    }]);
+    const work = snapshot([
+      {
+        kind: "repository",
+        id: "app",
+        data: { description: "Application.", "depends-on": [{ id: "missing" }] },
+        file: "repositories/app.toml",
+      },
+    ]);
     const missing = validateCatalog(work, facts, { catalogName: "work" });
     assert.ok(missing.errors.some((error) => error.includes('ID "missing" does not exist in any registered catalog')));
 
@@ -227,7 +266,9 @@ describe("relationships across named catalogs", () => {
       catalogName: "work",
       catalogs: [{ name: "shared", snapshot: snapshot([], ["repository files could not be read"]) }],
     });
-    assert.ok(unreadable.errors.some((error) => error.includes('catalog(s) could not be read') && error.includes('"shared"')));
+    assert.ok(
+      unreadable.errors.some((error) => error.includes("catalog(s) could not be read") && error.includes('"shared"')),
+    );
   });
 });
 
@@ -246,7 +287,10 @@ describe("add use case", () => {
     assert.deepEqual(store.tags, { utility: "Shared tools.", "data-pipeline": "Moves data." });
     assert.deepEqual(created.rollback(), []);
     assert.deepEqual(store.tags, originalTags);
-    assert.equal(store.entries.some((entry) => entry.id === "tagged-repo"), false);
+    assert.equal(
+      store.entries.some((entry) => entry.id === "tagged-repo"),
+      false,
+    );
   });
 
   test("creates an entry and adds its new tags", () => {
@@ -298,8 +342,13 @@ describe("add use case", () => {
     const error = failed(result, "external");
     assert.equal(error.message, "could not add repository rollback-commit: the catalog commit failed");
     assert.deepEqual(error.details, { errors: ["could not commit the catalog write"], warnings: [] });
-    assert.deepEqual(commits, [{ files: ["repositories/rollback-commit.toml", "tags.toml"], message: "Add repository rollback-commit" }]);
-    assert.equal(memory.store.entries.some((entry) => entry.id === "rollback-commit"), false);
+    assert.deepEqual(commits, [
+      { files: ["repositories/rollback-commit.toml", "tags.toml"], message: "Add repository rollback-commit" },
+    ]);
+    assert.equal(
+      memory.store.entries.some((entry) => entry.id === "rollback-commit"),
+      false,
+    );
     assert.deepEqual(memory.store.tags, originalTags);
     assert.equal(memory.store.localPaths?.["rollback-commit"], undefined);
   });
@@ -325,7 +374,10 @@ describe("add use case", () => {
       const error = failed(result, "invalid-entry", item.name);
       assert.equal(error.category, "refused", item.name);
       assert.ok(details(error).errors.length > 0, item.name);
-      assert.equal(ports.store.entries.some((entry) => entry.id === `bad-${item.name.toLowerCase().replaceAll("_", "-")}`), false);
+      assert.equal(
+        ports.store.entries.some((entry) => entry.id === `bad-${item.name.toLowerCase().replaceAll("_", "-")}`),
+        false,
+      );
       assert.deepEqual(ports.store.tags, originalTags);
     }
   });
@@ -400,8 +452,12 @@ describe("add use case", () => {
       localPath: "/work/new-repo",
     });
     assert.ok(result.ok);
-    const catalogWarning = result.validation.warnings.findIndex((warning) => warning.includes('deprecated entry "old-service"'));
-    const pathWarning = result.validation.warnings.findIndex((warning) => warning === 'replaced the existing local path for "new-repo" in the local paths');
+    const catalogWarning = result.validation.warnings.findIndex((warning) =>
+      warning.includes('deprecated entry "old-service"'),
+    );
+    const pathWarning = result.validation.warnings.findIndex(
+      (warning) => warning === 'replaced the existing local path for "new-repo" in the local paths',
+    );
     assert.ok(catalogWarning >= 0);
     assert.ok(pathWarning > catalogWarning);
     assert.deepEqual(ports.store.localPaths, { "alpha-app": "/work/alpha-app", "new-repo": "/work/new-repo" });
@@ -421,7 +477,10 @@ describe("add use case", () => {
     assert.ok(error.errors.some((message) => message.includes("path does not exist")));
     assert.deepEqual(error.warnings, ['replaced the existing local path for "rollback-repo" in the local paths']);
     assert.deepEqual(ports.store.localPaths, original);
-    assert.equal(ports.store.entries.some((entry) => entry.id === "rollback-repo"), false);
+    assert.equal(
+      ports.store.entries.some((entry) => entry.id === "rollback-repo"),
+      false,
+    );
   });
 
   test("rejects an ID used by another entry type", () => {
@@ -451,7 +510,11 @@ describe("add use case", () => {
 
   test("rejects invalid input before writing", () => {
     const ports = catalog();
-    const result = add(ports, { kind: "repository", id: "bad", data: { description: "Bad.", key: "ABC", tags: ["unknown"] } });
+    const result = add(ports, {
+      kind: "repository",
+      id: "bad",
+      data: { description: "Bad.", key: "ABC", tags: ["unknown"] },
+    });
     assert.deepEqual(details(failed(result, "invalid-entry")).errors, [
       "repository bad: unknown field(s): key",
       'repository bad: tag "unknown" is not defined in the tag list',
@@ -467,7 +530,9 @@ describe("add use case", () => {
       data: { description: "Inherited tag.", tags: ["toString"] },
       localPath: "/work/new-repo",
     });
-    assert.deepEqual(details(failed(result, "invalid-entry")).errors, ['repository inherited-tag: tag "toString" is not defined in the tag list']);
+    assert.deepEqual(details(failed(result, "invalid-entry")).errors, [
+      'repository inherited-tag: tag "toString" is not defined in the tag list',
+    ]);
     assert.ok(!ports.store.entries.some((entry) => entry.id === "inherited-tag"));
     assert.equal(ports.store.files.size, 0);
     assert.deepEqual(ports.store.localPaths, { "alpha-app": "/work/alpha-app" });
@@ -483,7 +548,9 @@ describe("add use case", () => {
       localPath: "/work/absent",
       newTags: [{ name: "data-pipeline", description: "Moves data." }],
     });
-    assert.deepEqual(details(failed(result, "invalid-entry")).errors, ['the local paths: path does not exist: /work/absent for "rollback-repo"']);
+    assert.deepEqual(details(failed(result, "invalid-entry")).errors, [
+      'the local paths: path does not exist: /work/absent for "rollback-repo"',
+    ]);
     assert.ok(!ports.store.entries.some((entry) => entry.id === "rollback-repo"));
     assert.equal(ports.store.files.size, 0);
     assert.deepEqual(ports.store.localPaths, { "alpha-app": "/work/alpha-app" });
@@ -498,7 +565,9 @@ describe("add use case", () => {
       data: { description: "Rollback.", remote: "https://example.com/wanted.git" },
       localPath: "/work/new-repo",
     });
-    assert.deepEqual(details(failed(result, "invalid-entry")).errors, ['the local paths: remote does not match "https://example.com/wanted.git" for "rollback-new"']);
+    assert.deepEqual(details(failed(result, "invalid-entry")).errors, [
+      'the local paths: remote does not match "https://example.com/wanted.git" for "rollback-new"',
+    ]);
     assert.ok(!ports.store.entries.some((entry) => entry.id === "rollback-new"));
     assert.equal(ports.store.localPaths, null);
   });
@@ -547,8 +616,12 @@ describe("set use case", () => {
       clone() {},
       assertWriteClean() {},
       syncRead() {},
-      syncWrite() { syncWrites++; },
-      commit(_path, files, message) { commits.push({ files, message }); },
+      syncWrite() {
+        syncWrites++;
+      },
+      commit(_path, files, message) {
+        commits.push({ files, message });
+      },
     };
     return { ports, store: memory.store, commits, syncWrites: () => syncWrites };
   }
@@ -591,10 +664,12 @@ describe("set use case", () => {
     });
     assert.ok(result.ok);
     assert.deepEqual(result.changed, ["description"]);
-    assert.deepEqual(commits, [{
-      files: ["repositories/alpha-app.toml", "tags.toml"],
-      message: "Update repository alpha-app",
-    }]);
+    assert.deepEqual(commits, [
+      {
+        files: ["repositories/alpha-app.toml", "tags.toml"],
+        message: "Update repository alpha-app",
+      },
+    ]);
     assert.equal(syncWrites(), 1);
   });
 
@@ -611,9 +686,7 @@ describe("set use case", () => {
     const ports = catalog();
     const entriesBefore = structuredClone(ports.store.entries);
     const refused = set(ports, { id: "alpha-app", data: { key: "ABC" } });
-    assert.deepEqual(details(failed(refused, "invalid-entry")).errors, [
-      "repository alpha-app: unknown field(s): key",
-    ]);
+    assert.deepEqual(details(failed(refused, "invalid-entry")).errors, ["repository alpha-app: unknown field(s): key"]);
     assert.deepEqual(ports.store.entries, entriesBefore);
     assert.equal(ports.store.files.size, 0);
   });
@@ -630,7 +703,10 @@ describe("set use case", () => {
       { data: { extra: true }, expected: "repository beta-lib: unknown field(s): extra" },
       { data: { tags: ["missing"] }, expected: 'repository beta-lib: tag "missing" is not defined in the tag list' },
       { data: { system: "missing" }, expected: 'repository beta-lib: system "missing" does not name a system' },
-      { data: { "depends-on": [{ id: "missing" }] }, expected: 'repository beta-lib: depends-on[0] ID "missing" does not exist in any registered catalog' },
+      {
+        data: { "depends-on": [{ id: "missing" }] },
+        expected: 'repository beta-lib: depends-on[0] ID "missing" does not exist in any registered catalog',
+      },
       { data: { key: "ABC" }, expected: "repository beta-lib: unknown field(s): key" },
     ];
     for (const item of cases) {
@@ -649,7 +725,10 @@ describe("set use case", () => {
     const cases = [
       { options: { data: { id: "other" } }, expected: "--data must not contain id" },
       { options: { data: { description: null } }, expected: "--data must not contain JSON null values" },
-      { options: { id: "stripe", localPath: "/work/new-repo" }, expected: "--local-path is valid only for a repository" },
+      {
+        options: { id: "stripe", localPath: "/work/new-repo" },
+        expected: "--local-path is valid only for a repository",
+      },
       { options: {}, expected: "set requires --data or --local-path" },
     ];
     for (const item of cases) {

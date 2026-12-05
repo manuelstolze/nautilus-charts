@@ -45,10 +45,7 @@ function assertSingleRemote(path: string, remote: string): void {
   if (configured !== remote) throw new Error("catalog origin does not match the requested remote");
 }
 
-const INITIAL_FILES = [
-  ".gitignore",
-  "tags.toml",
-];
+const INITIAL_FILES = [".gitignore", "tags.toml"];
 
 function hasCommit(path: string): boolean {
   const result = spawnSync("git", ["rev-parse", "--verify", "HEAD"], { cwd: path, encoding: "utf8" });
@@ -95,8 +92,9 @@ export class CatalogGitCli implements CatalogGitPort {
   commit(rawPath: string, files: readonly string[], message: string): void {
     const path = resolve(rawPath);
     const initial = !hasCommit(path);
-    const paths = [...new Set([...files, ...(initial ? INITIAL_FILES : [])])]
-      .filter((file) => existsSync(join(path, file)));
+    const paths = [...new Set([...files, ...(initial ? INITIAL_FILES : [])])].filter((file) =>
+      existsSync(join(path, file)),
+    );
     if (paths.length === 0) throw new Error("catalog commit has no files");
     try {
       runGit(["add", "--", ...paths], path);
@@ -123,7 +121,8 @@ export class CatalogGitCli implements CatalogGitPort {
     }
     if (!remoteHead) return;
     const remoteBranch = remoteHead.match(/^ref: refs\/heads\/(\S+)\s+HEAD$/m)?.[1];
-    if (remoteBranch && remoteBranch !== branch) throw new Error("catalog branch does not match the remote default branch");
+    if (remoteBranch && remoteBranch !== branch)
+      throw new Error("catalog branch does not match the remote default branch");
     const remoteRef = `refs/heads/${branch}`;
     if (!runGit(["ls-remote", "--heads", "origin", remoteRef], path, 30_000)) return;
     runGit(["fetch", "--quiet", "origin", remoteRef], path, 30_000);

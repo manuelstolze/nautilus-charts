@@ -98,7 +98,8 @@ function parseAdd(rest: string[]): Options {
   if (newTags.length && kind !== "repository") throw new Error("--new-tag is valid only for repository entries");
   options.newTags = newTags;
   options.id = positional[1];
-  if (!ID_PATTERN.test(options.id)) throw new Error(`invalid ID ${JSON.stringify(options.id)}; use lowercase kebab-case`);
+  if (!ID_PATTERN.test(options.id))
+    throw new Error(`invalid ID ${JSON.stringify(options.id)}; use lowercase kebab-case`);
   if (dataText === undefined) throw new Error("add requires --data '<JSON>'");
   if (options.localPath !== undefined && options.kind !== "repository") {
     throw new Error("--local-path is valid only for repository entries");
@@ -161,7 +162,8 @@ function parseSet(rest: string[]): Options {
   }
   if (positional.length !== 1) throw new Error("set requires one entry ID");
   options.id = positional[0];
-  if (!ID_PATTERN.test(options.id)) throw new Error(`invalid ID ${JSON.stringify(options.id)}; use lowercase kebab-case`);
+  if (!ID_PATTERN.test(options.id))
+    throw new Error(`invalid ID ${JSON.stringify(options.id)}; use lowercase kebab-case`);
   if (dataText === undefined && options.localPath === undefined) {
     throw new Error("set requires --data '<JSON>' or --local-path <path>");
   }
@@ -229,7 +231,8 @@ function parseCatalog(rest: string[]): Options {
     if (rest.slice(1).some((argument) => argument !== "--json")) throw new Error("catalog list takes no arguments");
     return { command: "catalog", catalogAction: "list", json: rest.includes("--json") };
   }
-  if (action !== "create" && action !== "clone" && action !== "sync") throw new Error("catalog requires list, create, clone, or sync");
+  if (action !== "create" && action !== "clone" && action !== "sync")
+    throw new Error("catalog requires list, create, clone, or sync");
   const options: Options = { command: "catalog", catalogAction: action, json: false };
   const positional: string[] = [];
   for (let index = 1; index < rest.length; index += 1) {
@@ -307,7 +310,12 @@ function optionsSchema(properties: Record<string, JsonSchema> = {}, required: st
 }
 
 const text = (description: string): JsonSchema => ({ type: "string", description });
-const ID_SCHEMA: JsonSchema = { type: "string", title: "id", description: "an entry ID, lowercase kebab-case", pattern: ID_PATTERN.source };
+const ID_SCHEMA: JsonSchema = {
+  type: "string",
+  title: "id",
+  description: "an entry ID, lowercase kebab-case",
+  pattern: ID_PATTERN.source,
+};
 const KIND_SCHEMA: JsonSchema = { type: "string", title: "type", enum: ["system", "repository", "external"] };
 const ENTRY_OPTIONS: Record<string, JsonSchema> = {
   catalog: text("the registered catalog name"),
@@ -323,7 +331,8 @@ const ENTRY_FIELDS: Record<string, string> = {
   type: "the entry type: system, repository, or external",
   id: "the entry ID",
   name: "the name, or the ID when the entry has none",
-  "<field>": "every field the entry file sets, such as description, system, tags, depends-on, install-command, or check-command",
+  "<field>":
+    "every field the entry file sets, such as description, system, tags, depends-on, install-command, or check-command",
 };
 const CHANGE_FIELDS: Record<string, string> = {
   ok: "true",
@@ -345,7 +354,10 @@ export const COMMANDS: CommandSpec[] = [
       status: { type: "string", description: "only entries with this status", enum: [...STATUSES] },
       owner: text("only entries whose owner contains this text, ignoring case"),
     }),
-    output: { type: "object", fields: { entries: "matching entries; an exact Bridge ID lookup also returns a repository's checked local path" } },
+    output: {
+      type: "object",
+      fields: { entries: "matching entries; an exact Bridge ID lookup also returns a repository's checked local path" },
+    },
     errors: ["usage", "external"],
     parse: (args) => parseQuery("find", args),
   },
@@ -394,7 +406,11 @@ export const COMMANDS: CommandSpec[] = [
     options: optionsSchema({ catalog: text("the registered catalog name") }, ["catalog"]),
     output: {
       type: "object",
-      fields: { id: "the entry ID", type: "the entry type", dependents: "each dependent with id, type, and via, from, or via_repositories where known" },
+      fields: {
+        id: "the entry ID",
+        type: "the entry type",
+        dependents: "each dependent with id, type, and via, from, or via_repositories where known",
+      },
     },
     errors: ["usage", "entry-not-found", "external"],
     parse: (args) => parseQuery("rdeps", args),
@@ -405,13 +421,17 @@ export const COMMANDS: CommandSpec[] = [
     summary: "Validates the selected catalog; with errors it prints its report and exits with 3.",
     arguments: positionalSchema([]),
     options: optionsSchema({ catalog: text("the registered catalog name") }, ["catalog"]),
-    output: { type: "object", fields: { ok: "whether the catalog is valid", errors: "the errors", warnings: "the warnings" } },
+    output: {
+      type: "object",
+      fields: { ok: "whether the catalog is valid", errors: "the errors", warnings: "the warnings" },
+    },
     errors: ["usage", "external"],
     parse: (args) => parseQuery("check", args),
   },
   {
     name: "add",
-    usage: "<system|repository|external> <id> --data '<JSON>' --catalog <name> [--local-path <path>] [--new-tag <name>=<description>]...",
+    usage:
+      "<system|repository|external> <id> --data '<JSON>' --catalog <name> [--local-path <path>] [--new-tag <name>=<description>]...",
     summary: "Adds an entry from its template and validates the whole catalog; nothing is kept when that fails.",
     arguments: positionalSchema([KIND_SCHEMA, ID_SCHEMA]),
     options: optionsSchema(ENTRY_OPTIONS, ["catalog", "data"]),
@@ -450,11 +470,29 @@ export const COMMANDS: CommandSpec[] = [
       maxItems: 2,
       oneOf: [
         { prefixItems: [{ type: "string", const: "list" }], minItems: 1, maxItems: 1 },
-        { prefixItems: [{ type: "string", enum: ["create", "clone", "sync"] }, { type: "string" }], minItems: 2, maxItems: 2 },
+        {
+          prefixItems: [{ type: "string", enum: ["create", "clone", "sync"] }, { type: "string" }],
+          minItems: 2,
+          maxItems: 2,
+        },
       ],
     },
-    options: optionsSchema({ path: text("the local catalog folder; create or clone only"), remote: text("the catalog Git remote URL; create or clone only") }),
-    output: { type: "object", fields: { catalogs: "registered catalogs, each with name, path, and remote, and inside_charts_root, true when the path is the Charts root or lies inside it; list only", ok: "true", action: "create, clone, or sync", name: "the catalog name", remote: "the catalog's Git remote", warnings: "sync warnings, only when needed" } },
+    options: optionsSchema({
+      path: text("the local catalog folder; create or clone only"),
+      remote: text("the catalog Git remote URL; create or clone only"),
+    }),
+    output: {
+      type: "object",
+      fields: {
+        catalogs:
+          "registered catalogs, each with name, path, and remote, and inside_charts_root, true when the path is the Charts root or lies inside it; list only",
+        ok: "true",
+        action: "create, clone, or sync",
+        name: "the catalog name",
+        remote: "the catalog's Git remote",
+        warnings: "sync warnings, only when needed",
+      },
+    },
     errors: ["usage", "external"],
     parse: parseCatalog,
   },
@@ -480,7 +518,12 @@ export const COMMANDS: CommandSpec[] = [
 
 export function helpText(): string {
   const lines = COMMANDS.map(({ name, usage }) => `  ${usage === "" ? name : `${name} ${usage}`}`);
-  return ["Usage: charts <command> [arguments] [--json]", "       charts --version [--json]", "Commands:", ...lines].join("\n");
+  return [
+    "Usage: charts <command> [arguments] [--json]",
+    "       charts --version [--json]",
+    "Commands:",
+    ...lines,
+  ].join("\n");
 }
 
 export type Invocation = { json: boolean; help: boolean; version: boolean; args: string[] };
@@ -502,7 +545,8 @@ export function readInvocation(argv: string[]): Invocation {
 export function parseArgs(argv: string[]): Options {
   const [command, ...rest] = argv;
   const spec = COMMANDS.find(({ name }) => name === command);
-  if (spec === undefined) throw new Error(`usage: charts <${COMMANDS.map(({ name }) => name).join("|")}> [arguments] [--json]`);
+  if (spec === undefined)
+    throw new Error(`usage: charts <${COMMANDS.map(({ name }) => name).join("|")}> [arguments] [--json]`);
   return spec.parse(rest);
 }
 
@@ -599,7 +643,8 @@ export function renderShow(json: boolean, result: EntryResult): number {
   const commands = [
     ["install-command", "Install command:"],
     ["check-command", "Check command:"],
-  ].filter(([key]) => key in data && data[key] !== null)
+  ]
+    .filter(([key]) => key in data && data[key] !== null)
     .map(([key, label]) => `${label} ${compact(data[key])}`);
   if (commands.length) {
     console.log(beforeCommands.join(" — "));
@@ -761,7 +806,8 @@ export function renderCatalog(
   if (json) printJson({ ok: true, action, name, remote, ...(warnings.length ? { warnings } : {}) });
   else {
     for (const warning of warnings) console.error(`WARNING: ${warning}`);
-    const result = action === "create" ? "Created" : action === "clone" ? "Cloned" : warnings.length ? "Tried to sync" : "Synced";
+    const result =
+      action === "create" ? "Created" : action === "clone" ? "Cloned" : warnings.length ? "Tried to sync" : "Synced";
     console.log(`${result} catalog ${name}`);
   }
   return 0;
@@ -775,12 +821,16 @@ export function renderDescribe(json: boolean, info: ModuleInfo): number {
   }
   const lines = [`${description.module} ${description.version}`, "Commands:"];
   for (const command of description.commands) {
-    lines.push(`  ${command.usage === "" ? command.name : `${command.name} ${command.usage}`}`, `      ${command.summary}`);
+    lines.push(
+      `  ${command.usage === "" ? command.name : `${command.name} ${command.usage}`}`,
+      `      ${command.summary}`,
+    );
   }
   lines.push("Error codes:");
   for (const error of description.errors) lines.push(`  ${error.code} (exit ${error.exit_code}): ${error.meaning}`);
   lines.push("Exit codes by category:");
-  for (const [category, { exitCode, meaning }] of Object.entries(ERROR_CATEGORIES)) lines.push(`  ${exitCode} ${category}: ${meaning}`);
+  for (const [category, { exitCode, meaning }] of Object.entries(ERROR_CATEGORIES))
+    lines.push(`  ${exitCode} ${category}: ${meaning}`);
   console.log(lines.join("\n"));
   return 0;
 }

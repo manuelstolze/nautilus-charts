@@ -17,7 +17,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function validateName(name: string): void {
-  if (!NAME_PATTERN.test(name)) throw new Error(`invalid catalog name ${JSON.stringify(name)}; use lowercase kebab-case`);
+  if (!NAME_PATTERN.test(name))
+    throw new Error(`invalid catalog name ${JSON.stringify(name)}; use lowercase kebab-case`);
 }
 
 function validateRemote(remote: string): void {
@@ -78,7 +79,9 @@ export class FileCatalogRegistry implements CatalogRegistryPort {
     if (Object.hasOwn(registry.catalogs, catalog.name)) {
       throw new Error(`catalog ${JSON.stringify(catalog.name)} is already registered`);
     }
-    const duplicate = Object.entries(registry.catalogs).find(([, current]) => current.path === path || current.remote === catalog.remote);
+    const duplicate = Object.entries(registry.catalogs).find(
+      ([, current]) => current.path === path || current.remote === catalog.remote,
+    );
     if (duplicate) {
       throw new Error(`catalog path or remote is already registered as ${JSON.stringify(duplicate[0])}`);
     }
@@ -102,7 +105,11 @@ export class FileCatalogRegistry implements CatalogRegistryPort {
     mkdirSync(dirname(this.path), { recursive: true });
     const temporaryPath = `${this.path}.${randomUUID()}.tmp`;
     try {
-      writeFileSync(temporaryPath, `${JSON.stringify(registry, null, 2)}\n`, { encoding: "utf8", flag: "wx", mode: 0o600 });
+      writeFileSync(temporaryPath, `${JSON.stringify(registry, null, 2)}\n`, {
+        encoding: "utf8",
+        flag: "wx",
+        mode: 0o600,
+      });
       renameSync(temporaryPath, this.path);
     } finally {
       if (existsSync(temporaryPath)) unlinkSync(temporaryPath);
@@ -110,12 +117,10 @@ export class FileCatalogRegistry implements CatalogRegistryPort {
   }
 }
 
-export function defaultCatalogRegistryPath(
-  environment: NodeJS.ProcessEnv = process.env,
-  home = homedir(),
-): string {
-  const configHome = environment.XDG_CONFIG_HOME && isAbsolute(environment.XDG_CONFIG_HOME)
-    ? environment.XDG_CONFIG_HOME
-    : join(home, ".config");
+export function defaultCatalogRegistryPath(environment: NodeJS.ProcessEnv = process.env, home = homedir()): string {
+  const configHome =
+    environment.XDG_CONFIG_HOME && isAbsolute(environment.XDG_CONFIG_HOME)
+      ? environment.XDG_CONFIG_HOME
+      : join(home, ".config");
   return join(configHome, "nautilus-charts", "catalogs.json");
 }

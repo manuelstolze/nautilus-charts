@@ -11,7 +11,9 @@ export function deps({ store }: Ports, id: string): EntryResult {
   if (entry.kind === "external") {
     return {
       ok: false,
-      error: new ChartsError("usage", `deps supports repositories and systems, not external entries: ${entry.id}`, { id: entry.id }),
+      error: new ChartsError("usage", `deps supports repositories and systems, not external entries: ${entry.id}`, {
+        id: entry.id,
+      }),
     };
   }
   return { ok: true, data: dependenciesFor(index, entry) };

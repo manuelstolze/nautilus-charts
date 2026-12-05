@@ -31,9 +31,10 @@ export function localPathFacts(
   const facts = new Map<string, LocalPathFact>();
   for (const target of localPathTargets(index)) {
     if (onlyId !== undefined && target.id !== onlyId) continue;
-    const pathGit = target.catalogName === undefined || target.catalogName === index.catalogName
-      ? git
-      : catalogs.find(({ name }) => name === target.catalogName)?.git ?? git;
+    const pathGit =
+      target.catalogName === undefined || target.catalogName === index.catalogName
+        ? git
+        : (catalogs.find(({ name }) => name === target.catalogName)?.git ?? git);
     facts.set(target.id, pathGit.inspectLocalPath(target.rawPath, target.remote, target.catalogName));
   }
   return facts;

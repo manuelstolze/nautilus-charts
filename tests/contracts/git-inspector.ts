@@ -23,7 +23,10 @@ export function gitInspectorContract(name: string, makeGit: GitFactory): void {
     test("accepts a repository root with a matching remote or no remote to match", () => {
       const { git, pathOf } = makeGit({ repositories: { "alpha-app": ["https://example.com/alpha-app.git"] } });
       const path = pathOf("alpha-app");
-      assert.deepEqual(git.inspectLocalPath(path, "https://example.com/alpha-app.git"), { resolved: path, error: null });
+      assert.deepEqual(git.inspectLocalPath(path, "https://example.com/alpha-app.git"), {
+        resolved: path,
+        error: null,
+      });
       assert.deepEqual(git.inspectLocalPath(path), { resolved: path, error: null });
     });
 

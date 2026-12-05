@@ -74,9 +74,13 @@ export function catalogStoreContract(name: string, makeStore: StoreFactory): voi
 
     test("creates an entry with its local path and new tags, and rolls all of it back", () => {
       const store = makeStore({ tags: { utility: "Shared tools." }, localPaths: null });
-      const created = store.createEntry("repository", "alpha-app", { name: "Alpha App", tags: ["web"] }, "/work/alpha-app", [
-        { name: "web", description: "Web apps." },
-      ]);
+      const created = store.createEntry(
+        "repository",
+        "alpha-app",
+        { name: "Alpha App", tags: ["web"] },
+        "/work/alpha-app",
+        [{ name: "web", description: "Web apps." }],
+      );
       assert.equal(created.status, "created");
       if (created.status !== "created") return;
       assert.equal(created.path, "repositories/alpha-app.toml");

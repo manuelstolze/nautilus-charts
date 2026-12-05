@@ -75,8 +75,9 @@ export class CatalogIndex {
   }
 
   unreadableCatalogs(): NamedCatalogSnapshot[] {
-    return this.loadedCatalogs.filter((catalog): catalog is NamedCatalogSnapshot =>
-      catalog.name !== undefined && catalog.snapshot.loadErrors.length > 0
+    return this.loadedCatalogs.filter(
+      (catalog): catalog is NamedCatalogSnapshot =>
+        catalog.name !== undefined && catalog.snapshot.loadErrors.length > 0,
     );
   }
 

@@ -26,7 +26,9 @@ export class MemoryStore implements CatalogStore {
   /** Makes the next write fail with this message. */
   failWrite: string | null = null;
 
-  constructor(options: { entries?: FakeEntry[]; unreadable?: string[]; tags?: Data | null; localPaths?: Data | null } = {}) {
+  constructor(
+    options: { entries?: FakeEntry[]; unreadable?: string[]; tags?: Data | null; localPaths?: Data | null } = {},
+  ) {
     this.entries = (options.entries ?? []).map((entry) => ({ ...entry, file: entryFile(entry.kind, entry.id) }));
     this.unreadable = options.unreadable ?? [];
     this.tags = options.tags === undefined ? {} : options.tags;
@@ -36,7 +38,9 @@ export class MemoryStore implements CatalogStore {
   load(): Snapshot {
     const order = (entry: Entry) => ENTRY_DIRS.findIndex(([kind]) => kind === entry.kind);
     return structuredClone({
-      entries: [...this.entries].sort((left, right) => order(left) - order(right) || left.file.localeCompare(right.file)),
+      entries: [...this.entries].sort(
+        (left, right) => order(left) - order(right) || left.file.localeCompare(right.file),
+      ),
       tags: this.tags ?? {},
       tagsExists: this.tags !== null,
       localPaths: this.localPaths,
@@ -75,7 +79,10 @@ export class MemoryStore implements CatalogStore {
     this.files.set(path, text);
     if (localPath !== undefined) this.localPaths = { ...(previousLocalPaths ?? {}), [id]: localPath };
     if (newTags.length) {
-      this.tags = { ...(previousTags ?? {}), ...Object.fromEntries(newTags.map(({ name, description }) => [name, description])) };
+      this.tags = {
+        ...(previousTags ?? {}),
+        ...Object.fromEntries(newTags.map(({ name, description }) => [name, description])),
+      };
     }
     const writtenLocalPaths = this.localPaths;
     const writtenTags = this.tags;
@@ -83,14 +90,16 @@ export class MemoryStore implements CatalogStore {
     const rollback = (): string[] => {
       const errors: string[] = [];
       if (this.changeBeforeRollback.has("entry")) this.files.set(path, `${text} changed`);
-      if (this.changeBeforeRollback.has("localPaths")) this.localPaths = { ...(this.localPaths ?? {}), other: "changed" };
+      if (this.changeBeforeRollback.has("localPaths"))
+        this.localPaths = { ...(this.localPaths ?? {}), other: "changed" };
       if (this.changeBeforeRollback.has("tags")) this.tags = { ...(this.tags ?? {}), other: "changed" };
       if (newTags.length) {
         if (this.tags !== writtenTags) errors.push("the tag list changed during rollback and could not be restored");
         else this.tags = previousTags;
       }
       if (localPath !== undefined) {
-        if (this.localPaths !== writtenLocalPaths) errors.push("the local paths changed during rollback and could not be restored");
+        if (this.localPaths !== writtenLocalPaths)
+          errors.push("the local paths changed during rollback and could not be restored");
         else this.localPaths = previousLocalPaths;
       }
       if (this.files.get(path) !== text) {
@@ -123,18 +132,28 @@ export class MemoryStore implements CatalogStore {
     const previousText = this.files.get(path) ?? JSON.stringify(entry.data);
     const updatedData = structuredClone(entry.data);
     for (const field of changedFields) {
-      if (Object.hasOwn(data, field)) Object.defineProperty(updatedData, field, { value: structuredClone(data[field]), enumerable: true, writable: true });
+      if (Object.hasOwn(data, field))
+        Object.defineProperty(updatedData, field, {
+          value: structuredClone(data[field]),
+          enumerable: true,
+          writable: true,
+        });
     }
     const text = JSON.stringify(updatedData);
     const previousLocalPaths = this.localPaths;
-    const pathChanges = localPath !== undefined && (!Object.hasOwn(previousLocalPaths ?? {}, id) || previousLocalPaths?.[id] !== localPath);
+    const pathChanges =
+      localPath !== undefined &&
+      (!Object.hasOwn(previousLocalPaths ?? {}, id) || previousLocalPaths?.[id] !== localPath);
     const localPathReplaced = pathChanges && Object.hasOwn(previousLocalPaths ?? {}, id);
     const previousTags = this.tags;
     entry.data = updatedData;
     this.files.set(path, text);
     if (pathChanges) this.localPaths = { ...(previousLocalPaths ?? {}), [id]: localPath };
     if (newTags.length) {
-      this.tags = { ...(previousTags ?? {}), ...Object.fromEntries(newTags.map(({ name, description }) => [name, description])) };
+      this.tags = {
+        ...(previousTags ?? {}),
+        ...Object.fromEntries(newTags.map(({ name, description }) => [name, description])),
+      };
     }
     const writtenLocalPaths = this.localPaths;
     const writtenTags = this.tags;
@@ -142,14 +161,17 @@ export class MemoryStore implements CatalogStore {
     const rollback = (): string[] => {
       const errors: string[] = [];
       if (this.changeBeforeRollback.has("entry")) this.files.set(path, `${text} changed`);
-      if (pathChanges && this.changeBeforeRollback.has("localPaths")) this.localPaths = { ...(this.localPaths ?? {}), other: "changed" };
-      if (newTags.length && this.changeBeforeRollback.has("tags")) this.tags = { ...(this.tags ?? {}), other: "changed" };
+      if (pathChanges && this.changeBeforeRollback.has("localPaths"))
+        this.localPaths = { ...(this.localPaths ?? {}), other: "changed" };
+      if (newTags.length && this.changeBeforeRollback.has("tags"))
+        this.tags = { ...(this.tags ?? {}), other: "changed" };
       if (newTags.length) {
         if (this.tags !== writtenTags) errors.push("the tag list changed during rollback and could not be restored");
         else this.tags = previousTags;
       }
       if (pathChanges) {
-        if (this.localPaths !== writtenLocalPaths) errors.push("the local paths changed during rollback and could not be restored");
+        if (this.localPaths !== writtenLocalPaths)
+          errors.push("the local paths changed during rollback and could not be restored");
         else this.localPaths = previousLocalPaths;
       }
       if (this.files.get(path) !== text) errors.push(`${kind} ${id} changed during rollback and was not restored`);

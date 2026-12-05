@@ -5,10 +5,15 @@ import { validateEntryData, validateNewTags, validationMaps, type NewTag } from 
 import { checkCatalog } from "./check.ts";
 import type { Ports } from "./context.ts";
 
-export type AddOptions = { kind: Kind; id: string; data: Data; localPath?: string | undefined; newTags?: readonly NewTag[] | undefined };
+export type AddOptions = {
+  kind: Kind;
+  id: string;
+  data: Data;
+  localPath?: string | undefined;
+  newTags?: readonly NewTag[] | undefined;
+};
 export type AddResult =
-  | { ok: true; type: Kind; id: string; validation: Finding; newTags: string[] }
-  | { ok: false; error: ChartsError };
+  { ok: true; type: Kind; id: string; validation: Finding; newTags: string[] } | { ok: false; error: ChartsError };
 
 /**
  * Adds an entry: checks the input, writes the entry, its local path and new tags,
@@ -19,7 +24,12 @@ export type AddResult =
 export function add(ports: Ports, { kind, id, data, localPath, newTags = [] }: AddOptions): AddResult {
   const { store } = ports;
   const path = entryFile(kind, id);
-  const failure = (errors: string[], code: ErrorCode = "invalid-entry", warnings: string[] = [], reason = "validation failed"): AddResult => ({
+  const failure = (
+    errors: string[],
+    code: ErrorCode = "invalid-entry",
+    warnings: string[] = [],
+    reason = "validation failed",
+  ): AddResult => ({
     ok: false,
     error: new ChartsError(code, `could not add ${kind} ${id}: ${reason}`, { errors, warnings }),
   });
@@ -29,7 +39,6 @@ export function add(ports: Ports, { kind, id, data, localPath, newTags = [] }: A
   if (store.entryFileExists(id)) {
     return failure([`ID ${JSON.stringify(id)} already exists`]);
   }
-
 
   const newTagErrors = validateNewTags(index.snapshot.tags, newTags, data.tags);
   if (newTagErrors.length) return failure(newTagErrors);
@@ -42,7 +51,8 @@ export function add(ports: Ports, { kind, id, data, localPath, newTags = [] }: A
   if (inputFinding.errors.length) return failure(inputFinding.errors, "invalid-entry", inputFinding.warnings);
 
   if (ports.catalogName !== undefined) {
-    if (!ports.catalogGit || !ports.catalogPath || !ports.catalogRemote) return failure(["catalog Git support is not configured"], "external", [], "the catalog could not be committed");
+    if (!ports.catalogGit || !ports.catalogPath || !ports.catalogRemote)
+      return failure(["catalog Git support is not configured"], "external", [], "the catalog could not be committed");
     try {
       ports.catalogGit.assertWriteClean(ports.catalogPath, [path, "tags.toml"]);
     } catch (error) {
@@ -64,7 +74,12 @@ export function add(ports: Ports, { kind, id, data, localPath, newTags = [] }: A
   try {
     validation = checkCatalog(ports);
   } catch (error) {
-    return failure([`catalog validation failed: ${errorMessage(error)}`, ...created.rollback()], "external", created.warnings, "catalog validation failed");
+    return failure(
+      [`catalog validation failed: ${errorMessage(error)}`, ...created.rollback()],
+      "external",
+      created.warnings,
+      "catalog validation failed",
+    );
   }
   if (validation.errors.length) {
     const rollbackErrors = created.rollback();
@@ -94,7 +109,10 @@ export function add(ports: Ports, { kind, id, data, localPath, newTags = [] }: A
       // The write is committed locally; a failed sync is only a warning.
       validation = {
         ...validation,
-        warnings: [...validation.warnings, `catalog ${JSON.stringify(ports.catalogName)} could not sync; local changes were kept`],
+        warnings: [
+          ...validation.warnings,
+          `catalog ${JSON.stringify(ports.catalogName)} could not sync; local changes were kept`,
+        ],
       };
     }
   }

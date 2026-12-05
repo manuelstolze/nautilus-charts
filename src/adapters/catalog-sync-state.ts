@@ -30,13 +30,18 @@ export class FileCatalogSyncState {
   }
 
   markAttemptedAt(name: string, timestamp: number): void {
-    if (!Number.isSafeInteger(timestamp) || timestamp < 0) throw new Error("catalog sync time must be a non-negative integer");
+    if (!Number.isSafeInteger(timestamp) || timestamp < 0)
+      throw new Error("catalog sync time must be a non-negative integer");
     const state = this.load();
     state.lastAttemptedAt[name] = timestamp;
     mkdirSync(dirname(this.path), { recursive: true });
     const temporaryPath = `${this.path}.${randomUUID()}.tmp`;
     try {
-      writeFileSync(temporaryPath, `${JSON.stringify(state, null, 2)}\n`, { encoding: "utf8", flag: "wx", mode: 0o600 });
+      writeFileSync(temporaryPath, `${JSON.stringify(state, null, 2)}\n`, {
+        encoding: "utf8",
+        flag: "wx",
+        mode: 0o600,
+      });
       renameSync(temporaryPath, this.path);
     } finally {
       if (existsSync(temporaryPath)) unlinkSync(temporaryPath);

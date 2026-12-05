@@ -1,10 +1,8 @@
 type Line = { text: string; ending: string; start: number };
-type Quote = { mark: "\"" | "'"; multiline: boolean };
+type Quote = { mark: '"' | "'"; multiline: boolean };
 type ValueState = { quote: Quote | null; arrays: number; tables: number };
 
-export type UpsertMappingResult =
-  | { text: string; replaced: boolean }
-  | { error: "unsafe-mapping" | "table-section" };
+export type UpsertMappingResult = { text: string; replaced: boolean } | { error: "unsafe-mapping" | "table-section" };
 
 function splitLines(text: string): Line[] {
   const lines: Line[] = [];
@@ -25,8 +23,7 @@ function newlineFor(text: string): string {
 }
 
 export type SetTomlFieldsResult =
-  | { text: string }
-  | { error: "duplicate-field" | "dotted-key" | "table-section" | "unsafe-value" };
+  { text: string } | { error: "duplicate-field" | "dotted-key" | "table-section" | "unsafe-value" };
 
 type Assignment = { key: string; dotted: boolean; start: number; end: number; prefix: string };
 
@@ -146,7 +143,7 @@ function rootAssignments(lines: readonly Line[]): Assignment[] | { error: "table
   const state: ValueState = { quote: null, arrays: 0, tables: 0 };
   const sectionHeader = /^\s*\[{1,2}/;
 
-  for (let index = 0; index < lines.length; ) {
+  for (let index = 0; index < lines.length;) {
     const view = lines[index].text;
     if (state.quote !== null || state.arrays > 0 || state.tables > 0) {
       scanValue(view, 0, state);
@@ -199,7 +196,11 @@ export function removeTomlField(text: string, field: string): RemoveTomlFieldRes
 }
 
 /** Replaces or inserts root fields without rewriting the other TOML lines. */
-export function setTomlFields(text: string, fields: Record<string, unknown>, order: readonly string[]): SetTomlFieldsResult {
+export function setTomlFields(
+  text: string,
+  fields: Record<string, unknown>,
+  order: readonly string[],
+): SetTomlFieldsResult {
   const { lines, hasBom } = rootLines(text);
   const targets = new Set(Object.keys(fields));
   const found = rootAssignments(lines);
@@ -301,11 +302,11 @@ export function appendTomlLines(text: string, additions: readonly string[]): str
 }
 
 function findAssignmentEquals(line: string): number {
-  let quote: "\"" | "'" | null = null;
+  let quote: '"' | "'" | null = null;
   for (let index = 0; index < line.length; index += 1) {
     const character = line[index];
     if (quote !== null) {
-      if (quote === "\"" && character === "\\") {
+      if (quote === '"' && character === "\\") {
         index += 1;
       } else if (character === quote) {
         quote = null;
@@ -313,7 +314,7 @@ function findAssignmentEquals(line: string): number {
       continue;
     }
     if (character === "#") return -1;
-    if (character === "\"" || character === "'") quote = character;
+    if (character === '"' || character === "'") quote = character;
     else if (character === "=") return index;
   }
   return -1;
@@ -324,13 +325,13 @@ function scanValue(line: string, start: number, state: ValueState): void {
     const character = line[index];
     if (state.quote !== null) {
       if (state.quote.multiline) {
-        if (state.quote.mark === "\"" && character === "\\") {
+        if (state.quote.mark === '"' && character === "\\") {
           index += 1;
         } else if (line.startsWith(state.quote.mark.repeat(3), index)) {
           state.quote = null;
           index += 2;
         }
-      } else if (state.quote.mark === "\"" && character === "\\") {
+      } else if (state.quote.mark === '"' && character === "\\") {
         index += 1;
       } else if (character === state.quote.mark) {
         state.quote = null;
@@ -339,7 +340,7 @@ function scanValue(line: string, start: number, state: ValueState): void {
     }
 
     if (character === "#") return;
-    if (character === "\"" || character === "'") {
+    if (character === '"' || character === "'") {
       const multiline = line.startsWith(character.repeat(3), index);
       state.quote = { mark: character, multiline };
       if (multiline) index += 2;
@@ -363,9 +364,7 @@ export function upsertSingleLineMapping(text: string, key: string, valueLine: st
   const targetDotted = new RegExp(`^\\s*${token}\\s*\\.`);
   const targetSection = new RegExp(`^\\s*\\[\\[?\\s*${token}(?=\\s*(?:\\.|\\]))`);
   const sectionHeader = /^\s*\[{1,2}/;
-  const singleLineMapping = new RegExp(
-    `^(\\s*${token}\\s*=\\s*)("(?:[^"\\\\]|\\\\.)*"|'[^']*')(\\s*(?:#.*)?)$`,
-  );
+  const singleLineMapping = new RegExp(`^(\\s*${token}\\s*=\\s*)("(?:[^"\\\\]|\\\\.)*"|'[^']*')(\\s*(?:#.*)?)$`);
   const lines = splitLines(text);
   const matches: Array<{ index: number; groups: RegExpExecArray }> = [];
   const state: ValueState = { quote: null, arrays: 0, tables: 0 };

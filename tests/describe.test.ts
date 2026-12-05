@@ -9,7 +9,15 @@ import { ERROR_CODES } from "../src/domain/errors.ts";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SCRIPT = join(REPO_ROOT, "scripts", "charts.ts");
-const R6_CODES = ["entry-not-found", "invalid-entry", "unsupported-runtime", "usage", "not-found", "refused", "external"];
+const R6_CODES = [
+  "entry-not-found",
+  "invalid-entry",
+  "unsupported-runtime",
+  "usage",
+  "not-found",
+  "refused",
+  "external",
+];
 
 function run(args: string[]): { status: number | null; stdout: string; stderr: string } {
   return spawnSync(process.execPath, [SCRIPT, ...args], { cwd: REPO_ROOT, encoding: "utf8" });
@@ -18,7 +26,10 @@ function run(args: string[]): { status: number | null; stdout: string; stderr: s
 /** The command names that the help text lists. */
 function helpCommands(text: string): string[] {
   const lines = text.split("\n");
-  return lines.slice(lines.indexOf("Commands:") + 1).filter((line) => line.startsWith("  ")).map((line) => line.trim().split(" ")[0]);
+  return lines
+    .slice(lines.indexOf("Commands:") + 1)
+    .filter((line) => line.startsWith("  "))
+    .map((line) => line.trim().split(" ")[0]);
 }
 
 describe("describe", () => {
@@ -27,7 +38,9 @@ describe("describe", () => {
     assert.equal(help.status, 0, help.stderr);
     const described = run(["describe", "--json"]);
     assert.equal(described.status, 0, described.stderr);
-    const commands = (JSON.parse(described.stdout) as { commands: Array<{ name: string }> }).commands.map(({ name }) => name);
+    const commands = (JSON.parse(described.stdout) as { commands: Array<{ name: string }> }).commands.map(
+      ({ name }) => name,
+    );
     assert.deepEqual(commands, helpCommands(help.stdout));
     assert.deepEqual(commands, ["find", "show", "deps", "rdeps", "check", "add", "set", "catalog", "describe"]);
   });
@@ -42,7 +55,9 @@ describe("describe", () => {
   });
 
   test("has the structure of the Logbook's describe output", () => {
-    const description = JSON.parse(run(["describe", "--json"]).stdout) as Record<string, unknown> & { commands: Array<Record<string, unknown>> };
+    const description = JSON.parse(run(["describe", "--json"]).stdout) as Record<string, unknown> & {
+      commands: Array<Record<string, unknown>>;
+    };
     assert.deepEqual(Object.keys(description), ["module", "version", "errors", "commands"]);
     assert.equal(description.module, "charts");
     for (const command of description.commands) {
@@ -54,8 +69,15 @@ describe("describe", () => {
     const { errors } = JSON.parse(run(["describe", "--json"]).stdout) as {
       errors: Array<{ code: string; category: string; exit_code: number; meaning: string }>;
     };
-    assert.deepEqual(errors.map(({ code }) => code), Object.keys(ERROR_CODES));
-    for (const code of R6_CODES) assert.ok(errors.some((error) => error.code === code), code);
+    assert.deepEqual(
+      errors.map(({ code }) => code),
+      Object.keys(ERROR_CODES),
+    );
+    for (const code of R6_CODES)
+      assert.ok(
+        errors.some((error) => error.code === code),
+        code,
+      );
     for (const error of errors) {
       assert.deepEqual(Object.keys(error), ["code", "category", "exit_code", "meaning"]);
       assert.ok([1, 2, 3, 4].includes(error.exit_code), error.code);
@@ -114,8 +136,10 @@ describe("command table", () => {
   function problems(command: (typeof COMMANDS)[number]): string[] {
     const found: string[] = [];
     if (!command.summary?.trim()) found.push("summary");
-    if (command.arguments?.type !== "array" || !Array.isArray(command.arguments.prefixItems)) found.push("arguments schema");
-    if (command.options?.type !== "object" || typeof command.options.properties !== "object") found.push("options schema");
+    if (command.arguments?.type !== "array" || !Array.isArray(command.arguments.prefixItems))
+      found.push("arguments schema");
+    if (command.options?.type !== "object" || typeof command.options.properties !== "object")
+      found.push("options schema");
     if (!command.output || Object.keys(command.output.fields).length === 0) found.push("output fields");
     if (!command.errors?.length || !command.errors.includes("usage")) found.push("error codes");
     for (const code of command.errors ?? []) if (!(code in ERROR_CODES)) found.push(`unknown error code ${code}`);
@@ -161,13 +185,17 @@ describe("command table", () => {
   test("describe prints the table without the parsers", () => {
     const description = describeModule({ module: "charts", version: "9.9.9" });
     assert.equal(description.version, "9.9.9");
-    assert.deepEqual(description.commands.map(({ name }) => name), COMMANDS.map(({ name }) => name));
+    assert.deepEqual(
+      description.commands.map(({ name }) => name),
+      COMMANDS.map(({ name }) => name),
+    );
     assert.ok(description.commands.every((command) => !("parse" in command)));
   });
 
   test("covers each specific code in at least one command", () => {
     const used = new Set(COMMANDS.flatMap(({ errors }) => errors));
-    for (const code of ["entry-not-found", "invalid-entry", "refused", "external"]) assert.ok(used.has(code as never), code);
+    for (const code of ["entry-not-found", "invalid-entry", "refused", "external"])
+      assert.ok(used.has(code as never), code);
   });
 });
 
@@ -181,7 +209,10 @@ describe("version", () => {
   test("--version prints the module and the version from package.json, as text or JSON", () => {
     const text = run(["--version"]);
     assert.deepEqual([text.status, text.stdout, text.stderr], [0, `charts ${manifest.version}\n`, ""]);
-    for (const args of [["--version", "--json"], ["--json", "--version"]]) {
+    for (const args of [
+      ["--version", "--json"],
+      ["--json", "--version"],
+    ]) {
       const json = run(args);
       assert.equal(json.status, 0, json.stderr);
       assert.deepEqual(JSON.parse(json.stdout), { module: "charts", version: manifest.version });
@@ -253,7 +284,10 @@ describe("the COMMANDS table drives the parser", () => {
       for (const name of everyOption.filter((option) => !listed.includes(option))) {
         assert.throws(() => spec.parse([...POSITIONAL[spec.name], ...optionArgs([...listed, name])]), rejection(name));
       }
-      assert.throws(() => spec.parse([...POSITIONAL[spec.name], ...optionArgs([...listed, "not-listed"])]), rejection("not-listed"));
+      assert.throws(
+        () => spec.parse([...POSITIONAL[spec.name], ...optionArgs([...listed, "not-listed"])]),
+        rejection("not-listed"),
+      );
     });
   }
 });
