@@ -25,3 +25,4 @@ Each ADR with its status, as its frontmatter holds it:
 - [ADR 0003: Repository keys live in the Logbook](0003-repository-keys-live-in-the-logbook.md) (accepted).
 - [ADR 0004: Module documentation is self-contained](0004-module-documentation-is-self-contained.md) (accepted).
 - [ADR 0005: Charts's module boundary](0005-charts-module-boundary.md) (accepted).
+- [ADR 0006: Charts lints with Oxlint's type-aware mode](0006-oxlint-type-aware-linting.md) (accepted).
