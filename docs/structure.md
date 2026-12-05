@@ -35,9 +35,10 @@ Charts uses lean hexagonal architecture ([ADR 0001](adr/0001-hexagonal-architect
 
 - **Core.** `src/domain/` holds catalog rules: entry types, IDs, statuses, fields, validation, and dependencies. `src/commands/` holds use cases for `find`, `show`, `deps`, `rdeps`, `check`, `add`, `set`, and `catalog list`. Each use case returns data or a typed error from `src/domain/errors.ts`. The catalog commands `catalog create`, `catalog clone`, and `catalog sync` change only the registry and catalog Git repositories, so `scripts/charts.ts` runs them through the registry and catalog Git ports without a core use case.
 - **Ports.** `src/commands/ports.ts` defines the catalog store, the machine-local catalog registry, catalog Git operations, and a local-only Git inspector for code-repository paths.
-- **Adapters.** `src/adapters/` implements the ports with TOML files and Git. Catalog Git operations use only registered Charts catalog roots. The local Git inspector reads code-repository data and never contacts its remotes. The CLI command table drives parsing, help, and `describe`.
+- **Adapters.** `src/adapters/` implements the ports with TOML files and Git. Catalog Git operations use only registered Charts catalog roots. The local Git inspector reads code-repository data and never contacts its remotes. Only `src/adapters/catalog-git.ts` and `src/adapters/git-cli.ts` start processes. `src/adapters/files.ts` holds `isMissingFile`, which file catches use to tell a missing file from other failures. The CLI command table drives parsing, help, and `describe`.
 - **Composition root.** `scripts/charts.ts` parses the arguments, builds the adapters, runs the use case, and prints its result. It reads the version from `package.json`.
 - **Entry point.** `bin/charts.js` is the `charts` command. It is plain JavaScript, so any Node can run it: it checks the Node version before it loads `scripts/charts.ts`.
+- **Tests.** `tests/` holds one test file per area, such as `tests/commands.test.ts` for the use cases and `tests/architecture.test.ts` for rule VI and the process boundary. `tests/fakes/` holds the in-memory store and Git inspector that use-case tests inject. `tests/contracts/` holds one contract suite per port, run against the fake and against the real adapter on real files or real Git in a temporary folder.
 
 ## IDs
 
