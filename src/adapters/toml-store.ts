@@ -174,7 +174,7 @@ export class TomlStore implements CatalogStore {
     try {
       text = readFileSync(join(this.templatesRoot, "templates", `${kind}.toml`), "utf8");
     } catch (error) {
-      throw new Error(ioErrorReason(error));
+      throw new Error(ioErrorReason(error), { cause: error });
     }
     const templateValue: unknown = parseToml(text);
     if (!isRecord(templateValue)) throw new Error(`the ${kind} template must contain a TOML table`);

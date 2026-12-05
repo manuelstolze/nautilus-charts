@@ -93,7 +93,7 @@ export class FileCatalogRegistry implements CatalogRegistryPort {
       value = JSON.parse(readFileSync(this.path, "utf8"));
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
-      throw new Error(`cannot read catalog registry: ${reason}`);
+      throw new Error(`cannot read catalog registry: ${reason}`, { cause: error });
     }
     return validateRegistry(value);
   }

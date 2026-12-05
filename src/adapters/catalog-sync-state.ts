@@ -50,7 +50,7 @@ export class FileCatalogSyncState {
       value = JSON.parse(readFileSync(this.path, "utf8"));
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
-      throw new Error(`cannot read catalog sync state: ${reason}`);
+      throw new Error(`cannot read catalog sync state: ${reason}`, { cause: error });
     }
     if (!isRecord(value) || value.version !== 1 || !isRecord(value.lastAttemptedAt)) {
       throw new Error("catalog sync state has an invalid format");

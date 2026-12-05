@@ -108,7 +108,7 @@ function parseAdd(rest: string[]): Options {
   try {
     parsed = JSON.parse(dataText);
   } catch (error) {
-    throw new Error(`--data is not valid JSON: ${errorMessage(error)}`);
+    throw new Error(`--data is not valid JSON: ${errorMessage(error)}`, { cause: error });
   }
   if (!isRecord(parsed)) throw new Error("--data must be a JSON object");
   if ("id" in parsed) throw new Error("do not include id in --data; pass it as the positional ID");
@@ -171,7 +171,7 @@ function parseSet(rest: string[]): Options {
     try {
       parsed = JSON.parse(dataText);
     } catch (error) {
-      throw new Error(`--data is not valid JSON: ${errorMessage(error)}`);
+      throw new Error(`--data is not valid JSON: ${errorMessage(error)}`, { cause: error });
     }
     if (!isRecord(parsed)) throw new Error("--data must be a JSON object");
     if (Object.hasOwn(parsed, "id")) throw new Error("do not include id in --data; pass it as the positional ID");
