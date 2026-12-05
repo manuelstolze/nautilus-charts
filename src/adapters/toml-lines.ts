@@ -228,6 +228,7 @@ export function setTomlFields(text: string, fields: Record<string, unknown>, ord
     try {
       rendered = tomlValue(value);
     } catch {
+      // tomlValue throws only for a value it cannot render safely.
       return { error: "unsafe-value" };
     }
     if (existing) {

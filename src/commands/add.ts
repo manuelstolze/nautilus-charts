@@ -91,6 +91,7 @@ export function add(ports: Ports, { kind, id, data, localPath, newTags = [] }: A
     try {
       ports.catalogGit!.syncWrite(ports.catalogPath!, ports.catalogRemote!);
     } catch {
+      // The write is committed locally; a failed sync is only a warning.
       validation = {
         ...validation,
         warnings: [...validation.warnings, `catalog ${JSON.stringify(ports.catalogName)} could not sync; local changes were kept`],
