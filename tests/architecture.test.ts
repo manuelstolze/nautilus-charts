@@ -58,6 +58,20 @@ export function coreViolations(root: string, path: string, source: string): stri
   return violations;
 }
 
+// testing-boundaries: only the boundary files that CONTRIBUTING.md names
+// import node:child_process in src/.
+const BOUNDARY_FILES = ["src/adapters/catalog-git.ts", "src/adapters/git-cli.ts"];
+const BOUNDARY_SKILL = ".agents/skills/engineering/testing-boundaries/SKILL.md";
+
+/** Returns the process-boundary violation of one file, if any. `path` is absolute. */
+export function boundaryViolations(root: string, path: string, source: string): string[] {
+  const label = relative(root, path).split(sep).join("/");
+  if (!label.startsWith("src/") || BOUNDARY_FILES.includes(label)) return [];
+  const imports = SPECIFIER_PATTERNS.flatMap((pattern) => [...source.matchAll(pattern)].map((match) => match[1]));
+  if (!imports.some((specifier) => specifier === "node:child_process" || specifier === "child_process")) return [];
+  return [`${label} imports node:child_process but is not a boundary file; inject a port instead, as ${BOUNDARY_SKILL} says`];
+}
+
 function typeScriptFiles(folder: string): string[] {
   if (!existsSync(folder)) return [];
   return readdirSync(folder, { withFileTypes: true }).flatMap((item) => {
@@ -101,6 +115,32 @@ describe("architecture", () => {
         violations.some((violation) => violation.includes(sample.expected)),
         `expected a violation with ${sample.expected} for:\n${sample.source}\ngot ${JSON.stringify(violations)}`,
       );
+    }
+  });
+
+  test("only boundary files in src import node:child_process", () => {
+    const files = typeScriptFiles(join(REPO_ROOT, "src"));
+    const violations = files.flatMap((path) => boundaryViolations(REPO_ROOT, path, readFileSync(path, "utf8")));
+    assert.deepEqual(violations, [], violations.join("\n"));
+  });
+
+  test("names the file and testing-boundaries for a process import outside the boundary files", () => {
+    const samples = [
+      { path: "src/adapters/toml-store.ts", source: 'import { spawnSync } from "node:child_process";\n' },
+      { path: "src/commands/check.ts", source: 'const { execFile } = await import("child_process");\n' },
+    ];
+    for (const sample of samples) {
+      const violations = boundaryViolations(REPO_ROOT, join(REPO_ROOT, sample.path), sample.source);
+      assert.equal(violations.length, 1);
+      assert.match(violations[0], new RegExp(`^${sample.path.replaceAll(".", "\\.")} imports node:child_process`));
+      assert.match(violations[0], /testing-boundaries/);
+    }
+  });
+
+  test("boundary files, tests, scripts, and bin may import node:child_process", () => {
+    const source = 'import { spawnSync } from "node:child_process";\n';
+    for (const path of [...BOUNDARY_FILES, "tests/charts.test.ts", "scripts/charts.ts", "bin/charts.js"]) {
+      assert.deepEqual(boundaryViolations(REPO_ROOT, join(REPO_ROOT, path), source), []);
     }
   });
 

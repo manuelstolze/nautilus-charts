@@ -10,7 +10,7 @@ nautilus-charts is the system catalog of Nautilus. Read [the README](./README.md
 - Check changes with commands or examples suited to the files changed.
 - Do not commit credentials, secrets, personal settings, or machine-specific paths to the Charts source repository. Put named catalog entries in their own catalog repository.
 - Changes to TypeScript code follow the [newspaper code structure convention](./.agents/skills/engineering/newspaper-code-structure/SKILL.md).
-- Tests and process calls follow the [testing boundaries convention](./.agents/skills/engineering/testing-boundaries/SKILL.md).
+- Tests and process calls follow the [testing boundaries convention](./.agents/skills/engineering/testing-boundaries/SKILL.md). Charts' boundary files are `src/adapters/catalog-git.ts`, which runs Git in a named catalog, and `src/adapters/git-cli.ts`, which inspects local code-repository paths with local Git. No other file in `src` imports `node:child_process`; `tests/architecture.test.ts` enforces the list.
 
 ## Shared conventions
 
