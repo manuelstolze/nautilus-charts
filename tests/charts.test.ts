@@ -1785,7 +1785,7 @@ describe("charts set", () => {
     mkdirSync(work);
     execFileSync("git", ["init", "-q", work]);
     write("local/paths.toml", 'alpha-app = "/old/path"\n');
-    execFileSync("git", ["-C", root, "add", ".gitignore"]);
+    execFileSync("git", ["-C", root, "add", ".gitignore", ".gitattributes"]);
     execFileSync("git", [
       "-C",
       root,

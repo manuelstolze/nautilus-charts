@@ -51,7 +51,7 @@ function assertSingleRemote(path: string, remote: string): void {
   if (configured !== remote) throw new Error("catalog origin does not match the requested remote");
 }
 
-const INITIAL_FILES = [".gitignore", "tags.toml"];
+const INITIAL_FILES = [".gitignore", ".gitattributes", "tags.toml"];
 
 function hasCommit(path: string): boolean {
   const result = spawnSync("git", ["rev-parse", "--verify", "HEAD"], { cwd: path, encoding: "utf8" });
@@ -70,6 +70,8 @@ export class CatalogGitCli implements CatalogGitPort {
     }
     writeFileSync(join(path, "tags.toml"), "", { encoding: "utf8", flag: "wx" });
     writeFileSync(join(path, ".gitignore"), "/local/paths.toml\n", { encoding: "utf8", flag: "wx" });
+    // Charts only appends tags, so concurrent additions keep both lines when Git merges them.
+    writeFileSync(join(path, ".gitattributes"), "tags.toml merge=union\n", { encoding: "utf8", flag: "wx" });
     runGit(["init", "--quiet", path]);
     runGit(["remote", "add", "origin", remote], path);
     assertSingleRemote(path, remote);

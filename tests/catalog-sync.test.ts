@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, test } from "node:test";
 import { CatalogGitCli } from "../src/adapters/catalog-git.ts";
+import { parse as parseToml } from "smol-toml";
 import { ChartsError } from "../src/domain/errors.ts";
 
 let temporary = "";
@@ -126,12 +127,12 @@ describe("catalog sync conflicts", () => {
   test("names conflicting files that are not entries in details.files", () => {
     const first = clone("first", true);
     const second = clone("second");
-    write(first, "tags.toml", 'one = "First."\n');
+    write(first, "notes.txt", "First.\n");
     catalogGit.syncWrite(first, remote);
-    write(second, "tags.toml", 'one = "Second."\n');
+    write(second, "notes.txt", "Second.\n");
     const error = captured(() => catalogGit.syncWrite(second, remote));
     assert.ok(error instanceof ChartsError);
-    assert.deepEqual(error.details, { ids: [], files: ["tags.toml"] });
+    assert.deepEqual(error.details, { ids: [], files: ["notes.txt"] });
   });
 });
 
@@ -143,3 +144,22 @@ function captured(action: () => void): unknown {
   }
   throw new Error("expected the action to throw");
 }
+
+describe("tags.toml union merge", () => {
+  test("the first commit of a new catalog tracks .gitattributes with the union rule", () => {
+    const first = clone("first", true);
+    const files = git(first, "show", "--name-only", "--format=", "--root", "HEAD~0").split("\n");
+    assert.ok(files.includes(".gitattributes"), files.join(","));
+    assert.equal(readFileSync(join(first, ".gitattributes"), "utf8"), "tags.toml merge=union\n");
+  });
+
+  test("keeps both tags when two clones each add a different tag", () => {
+    const first = clone("first", true);
+    const second = clone("second");
+    write(first, "tags.toml", 'alpha = "First tag."\n');
+    catalogGit.syncWrite(first, remote);
+    write(second, "tags.toml", 'beta = "Second tag."\n');
+    catalogGit.syncWrite(second, remote);
+    assert.deepEqual({ ...parseToml(remoteFile("tags.toml")) }, { alpha: "First tag.", beta: "Second tag." });
+  });
+});
