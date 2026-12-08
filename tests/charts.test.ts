@@ -578,7 +578,7 @@ describe("named catalog setup", () => {
     }
     const expected = join(temporary, "data", "work");
     assert.equal(existsSync(join(expected, ".git")), true);
-    assert.equal(new FileCatalogRegistry(registryPath).get("work")?.path, expected);
+    assert.equal(new FileCatalogRegistry(registryPath).get("work")?.path, realpathSync(expected));
   });
 });
 
