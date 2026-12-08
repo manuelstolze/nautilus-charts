@@ -184,6 +184,7 @@ describe("catalog read sync", () => {
     const state = {
       lastAttemptedAt: (name: string) => saved.get(name) ?? null,
       markAttemptedAt: (name: string, timestamp: number) => saved.set(name, timestamp),
+      markSyncedAt: () => {},
     };
     const catalogs = [
       { name: "offline", path: "offline", remote: "offline.git" },
@@ -206,6 +207,68 @@ describe("catalog read sync", () => {
     assert.deepEqual(attempts, []);
     assert.deepEqual(syncDueCatalogs(catalogs, git, state, 1_000, 11_000), warnings);
     assert.deepEqual(attempts, ["offline", "online"]);
+  });
+});
+
+describe("catalog read sync healing", () => {
+  const catalogs = [{ name: "work", path: "work", remote: "work.git" }];
+
+  /** A catalog Git port that records its calls and reports the given sync state after a read. */
+  function recordingGit(status: SyncStatus, readError?: Error) {
+    const calls: string[] = [];
+    const git = {
+      initialize() {},
+      clone() {},
+      assertWriteClean() {},
+      commit() {},
+      syncStatus: () => status,
+      syncRead() {
+        calls.push("read");
+        if (readError) throw readError;
+      },
+      syncWrite() {
+        calls.push("write");
+      },
+    };
+    return { git, calls };
+  }
+  function recordingState() {
+    const synced = new Map<string, number>();
+    const state = {
+      lastAttemptedAt: () => null,
+      markAttemptedAt() {},
+      markSyncedAt: (name: string, timestamp: number) => synced.set(name, timestamp),
+    };
+    return { state, synced };
+  }
+
+  test("pushes the local commits of an ahead catalog and records the sync", () => {
+    const { git, calls } = recordingGit({ state: "ahead", ahead: 1, behind: 0 });
+    const { state, synced } = recordingState();
+    assert.deepEqual(syncDueCatalogs(catalogs, git, state, 0, 5_000), []);
+    assert.deepEqual(calls, ["read", "write"]);
+    assert.deepEqual([...synced], [["work", 5_000]]);
+  });
+
+  test("only reads a catalog that is in sync", () => {
+    const { git, calls } = recordingGit({ state: "in-sync", ahead: 0, behind: 0 });
+    const { state } = recordingState();
+    assert.deepEqual(syncDueCatalogs(catalogs, git, state, 0, 5_000), []);
+    assert.deepEqual(calls, ["read"]);
+  });
+
+  test("turns a conflict into a warning, keeps going, and does not record a sync", () => {
+    const conflict = new ChartsError("sync-conflict", "catalog sync conflicts with the remote in alpha", {
+      ids: ["alpha"],
+      files: [],
+    });
+    const { git, calls } = recordingGit({ state: "diverged", ahead: 1, behind: 1 }, conflict);
+    const { state, synced } = recordingState();
+    assert.deepEqual(syncDueCatalogs(catalogs, git, state, 0, 5_000), [
+      'catalog "work" could not sync: catalog sync conflicts with the remote in alpha',
+    ]);
+    assert.deepEqual(calls, ["read"]);
+    assert.equal(synced.size, 0);
   });
 });
 

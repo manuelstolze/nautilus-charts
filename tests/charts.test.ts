@@ -2300,3 +2300,63 @@ describe("check and the sync state of a catalog", () => {
     );
   });
 });
+
+describe("due reads heal a catalog", () => {
+  const git = (path: string, ...args: string[]) =>
+    execFileSync("git", ["-C", path, ...args], { encoding: "utf8" }).trim();
+
+  /** Pushes the fixture catalog and returns a peer clone that can push to the same remote. */
+  function peerClone(): string {
+    git(root, "push", "--quiet", "origin", "HEAD");
+    const peer = join(temporary, "peer");
+    new CatalogGitCli().clone(peer, git(root, "remote", "get-url", "origin"));
+    git(peer, "config", "user.name", "Charts Test");
+    git(peer, "config", "user.email", "charts@example.com");
+    return peer;
+  }
+
+  function peerCommit(peer: string, file: string, text: string): void {
+    writeAt(peer, file, text);
+    git(peer, "add", "--", file);
+    git(peer, "commit", "--quiet", "-m", `Peer ${file}`);
+    git(peer, "push", "--quiet", "origin", "HEAD");
+  }
+
+  const readNow = () =>
+    capture(() => runCharts(["find", "missing", "--catalog", "nautilus", "--json"], chartsRoot, registryPath, 0));
+  const listed = () =>
+    JSON.parse(capture(() => runCharts(["catalog", "list", "--json"], chartsRoot, registryPath)).output.join("\\n"))
+      .catalogs[0].sync as { state: string; ahead: number | null; behind: number | null; last_synced: string | null };
+
+  test("pushes the unpushed commit of a diverged clone, and its state becomes in-sync", () => {
+    const peer = peerClone();
+    peerCommit(peer, "systems/remote-only.toml", 'description = "Remote only."\n');
+    write("systems/local-only.toml", 'description = "Local only."\n');
+    git(root, "fetch", "--quiet", "origin");
+    assert.equal(listed().state, "diverged");
+    assert.equal(listed().last_synced, null);
+
+    const result = readNow();
+    assert.equal(result.result, 0, result.errors.join("\n"));
+    assert.deepEqual(result.errors, []);
+    assert.deepEqual(listed().state, "in-sync");
+    assert.notEqual(listed().last_synced, null);
+    assert.equal(git(root, "rev-parse", "HEAD"), git(join(temporary, "nautilus.git"), "rev-parse", "HEAD"));
+    assert.ok(existsSync(join(root, "systems", "remote-only.toml")));
+  });
+
+  test("warns about a conflict, returns the normal result, and leaves the local commits unchanged", () => {
+    const peer = peerClone();
+    peerCommit(peer, "systems/alpha.toml", 'description = "Remote alpha."\n');
+    write("systems/alpha.toml", 'description = "Local alpha."\n');
+    const head = git(root, "rev-parse", "HEAD");
+
+    const result = readNow();
+    assert.equal(result.result, 0);
+    assert.deepEqual(JSON.parse(result.output.join("\\n")), { entries: [] });
+    assert.match(result.errors.join("\n"), /WARNING: catalog "nautilus" could not sync: .*alpha/);
+    assert.equal(git(root, "rev-parse", "HEAD"), head);
+    assert.equal(existsSync(join(root, ".git", "rebase-merge")), false);
+    assert.equal(listed().last_synced, null);
+  });
+});
