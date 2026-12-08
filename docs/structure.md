@@ -193,7 +193,7 @@ The catalog owner chooses `--path`. A relative path resolves against the current
 
 ## The `charts` command
 
-The `charts` command, `bin/charts.js`, is the entry point. It is plain JavaScript: it checks the running Node version against `engines` in `package.json` and fails with the error code `unsupported-runtime` below it, before it loads `scripts/charts.ts`, which runs the code in `src/`. Charts needs Node.js 26 or newer, which runs the TypeScript files directly by stripping their types. The `smol-toml` package reads TOML files. Run `npm ci` from the Charts root to install the locked packages, and link the command into `~/.local/bin` once ([README](../README.md#setup)). Then run `charts <command>` from any folder. Commands print compact text with one line per entry by default. `--json` prints JSON for other modules.
+The `charts` command, `bin/charts.js`, is the entry point. It is plain JavaScript: it checks the running Node version against `engines` in `package.json` and fails with the error code `unsupported-runtime` below it, before it loads `scripts/charts.ts`, which runs the code in `src/`. Charts needs Node.js 26 or newer, which runs the TypeScript files directly by stripping their types. The `smol-toml` package reads TOML files. Homebrew installs it with its locked packages ([README](../README.md#install)); then run `charts <command>` from any folder. In a checkout, run `npm ci` and then `node bin/charts.js <command>` ([README](../README.md#development-setup)). Commands print compact text with one line per entry by default. `--json` prints JSON for other modules.
 
 | Command | Purpose |
 | --- | --- |

@@ -22,17 +22,15 @@ Each machine therefore registers its catalogs and records its own local paths. O
 
 ## Set up Charts
 
-Install Charts and link the `charts` command as the [README Setup](../README.md#setup) shows. Then check it:
+Install Charts with Homebrew as [README Install](../README.md#install) shows. Then check it:
 
 ```bash
 charts --version
 ```
 
-Run the commands below from the Charts root, the folder where you cloned `nautilus-charts`.
-
 ## First machine
 
-You choose where each catalog repository lives and pass that folder as `--path`. A relative path resolves against the current directory, and a catalog must not lie inside the Charts root: Charts refuses such a path. Because these commands run from the Charts root, the steps below use an absolute path. The folder `~/charts/services` is only an example outside the Charts root.
+You choose where each catalog repository lives and pass that folder as `--path`. A relative path resolves against the current directory, and a catalog must not lie inside the Charts root: Charts refuses such a path. The folder `~/charts/services` is only an example outside the Charts root, the folder that holds Charts itself.
 
 1. Create the catalog. Charts makes an empty catalog repository in `~/charts/services`, sets its `origin` remote, and registers it on this machine:
 
@@ -81,7 +79,7 @@ You choose where each catalog repository lives and pass that folder as `--path`.
 
 ## Further machine
 
-On every further machine, clone the catalog from its remote instead of creating it. Install and link Charts first, as in [Set up Charts](#set-up-charts).
+On every further machine, clone the catalog from its remote instead of creating it. Install Charts first, as in [Set up Charts](#set-up-charts).
 
 1. Clone the catalog into a folder outside the Charts root, here the example `~/charts/services`, and register it on this machine:
 

@@ -79,7 +79,7 @@ Ask an agent, for example Pi or Claude, from this repository. The `charts` skill
 - "What depends on `<id>`?" uses `charts rdeps <id> --catalog <name>` to list dependents.
 - "Remove `<id>`" lists the dependents first and asks before changing anything. It never deletes the repository.
 
-Or run the `charts` command from any folder once it is linked ([Setup](#setup)):
+Or run the `charts` command from any folder once it is installed ([Install](#install)):
 
 ```bash
 charts catalog list [--json]
@@ -128,20 +128,41 @@ Find prints one line per entry. An exact-ID Bridge lookup also returns a Reposit
 | The machine-local path map | `show` reports no local path. Everything else works. |
 | Git | Catalog writes (`add`, `set`), `catalog create`, and `catalog clone` fail with the error code `external`. `catalog sync` and due reads only warn and keep local data, and `check` reports errors. `find` and `show` still read the local entries. |
 
-## Setup
+## Install
+
+Homebrew installs `charts` from the Nautilus tap. First add the tap and run `brew trust` as the [tap repository](https://github.com/manuelstolze/homebrew-nautilus) describes. Then install:
 
 ```bash
-cd "$NAUTILUS_HOME/nautilus-charts"
-npm ci
-mkdir -p ~/.local/bin
-ln -sf "$PWD/bin/charts.js" ~/.local/bin/charts
+brew install manuelstolze/nautilus/nautilus-charts
 charts --version
-npm run check
 ```
 
-The link puts the `charts` command on `PATH` when `~/.local/bin` is on it, whichever Node version nvm has active; do not use `npm link`. Link it once per machine. The command runs with plain Node and works from any folder.
+Update with `brew upgrade nautilus-charts`, and remove with `brew uninstall nautilus-charts`.
+
+If you linked a checkout as `~/.local/bin/charts` earlier, remove that link before or after installing with Homebrew; it can shadow the installed command.
 
 Next, follow [docs/getting-started.md](docs/getting-started.md) to create your first named catalog with `charts catalog create`, or to clone an existing one with `charts catalog clone`, in a folder of your choice outside the Charts root. Charts stores the name-to-folder registry at `${XDG_CONFIG_HOME:-~/.config}/nautilus-charts/catalogs.json`; each machine keeps its own copy. Due reads sync all registered catalogs every 15 minutes by default. Set `CHARTS_READ_SYNC_INTERVAL_MS` to change the interval. Use `0` to sync on every read.
+
+On a new machine, add checked-out repositories to the selected catalog's machine-local path map, `<catalog>/local/paths.toml`:
+
+```toml
+# <catalog>/local/paths.toml
+nautilus-bridge = "~/code/nautilus/nautilus-bridge"
+```
+
+## Development setup
+
+This setup is for changing Charts; to use it, [install](#install) it with Homebrew.
+
+```bash
+git clone git@github.com:manuelstolze/nautilus-charts.git
+cd nautilus-charts
+npm ci
+npm run check
+node bin/charts.js --version
+```
+
+Run the checkout with `node bin/charts.js`; do not put it on `PATH`, where it would compete with the installed command. A caller that supports the `NAUTILUS_CHARTS` override, such as the Lookout, uses the checkout when you set the variable to its path.
 
 Skills live in `.agents/skills/`. The links in `.claude/skills/` are tracked. When you add a skill, create its link with this command. Use the skill's path under `.agents/skills/` as `<path>`:
 
@@ -150,13 +171,6 @@ ln -s ../../.agents/skills/<path> .claude/skills/<name>
 ```
 
 On Windows, enable Developer Mode and run `git config --global core.symlinks true` before cloning. Otherwise, Git checks out symlinks as text files.
-
-On a new machine, add checked-out repositories to the selected catalog's machine-local path map, `<catalog>/local/paths.toml`:
-
-```toml
-# <catalog>/local/paths.toml
-nautilus-bridge = "~/code/nautilus/nautilus-bridge"
-```
 
 ## Rules
 
