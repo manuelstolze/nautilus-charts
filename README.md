@@ -79,7 +79,7 @@ Ask an agent, for example Pi or Claude, from this repository. The `charts` skill
 - "What depends on `<id>`?" uses `charts rdeps <id> --catalog <name>` to list dependents.
 - "Remove `<id>`" lists the dependents first and asks before changing anything. It never deletes the repository.
 
-Or run the `charts` command from any folder once it is linked ([Setup](#setup)):
+Or run the `charts` command from any folder once it is installed ([Install](#install)):
 
 ```bash
 charts catalog list [--json]
@@ -127,6 +127,19 @@ Find prints one line per entry. An exact-ID Bridge lookup also returns a Reposit
 | Node 26 or later | The `charts` command stops with the error code `unsupported-runtime`. The TOML files stay readable. |
 | The machine-local path map | `show` reports no local path. Everything else works. |
 | Git | Catalog writes (`add`, `set`), `catalog create`, and `catalog clone` fail with the error code `external`. `catalog sync` and due reads only warn and keep local data, and `check` reports errors. `find` and `show` still read the local entries. |
+
+## Install
+
+Homebrew installs `charts` from the Nautilus tap. First add the tap and run `brew trust` as the [tap repository](https://github.com/manuelstolze/homebrew-nautilus) describes. Then install:
+
+```bash
+brew install manuelstolze/nautilus/nautilus-charts
+charts --version
+```
+
+Update with `brew upgrade nautilus-charts`, and remove with `brew uninstall nautilus-charts`.
+
+If you linked a checkout as `~/.local/bin/charts` earlier, remove that link before or after installing with Homebrew; it can shadow the installed command.
 
 ## Setup
 
