@@ -8,4 +8,6 @@ Charts stores each named catalog in its own Git repository to keep its history s
 
 ## Completion note
 
+On 2026-12-08, the change NCH-0030 allowed a rebase of unpushed local commits onto the remote branch, so a rejected push retries instead of stranding a commit. Updates that only move a catalog forward stay fast-forwards, and Charts still never force-pushes.
+
 On 2026-11-26, the owner confirmed that the move from the root catalog was complete. The root catalog and its `local/paths.toml` mapping were removed. The `migrate` command was removed. Named catalogs are now the only catalog data source.

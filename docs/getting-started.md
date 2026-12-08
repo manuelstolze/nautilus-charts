@@ -106,6 +106,40 @@ On every further machine, clone the catalog from its remote instead of creating 
 
    `show` now prints this machine's `local_path` with `local_path_status=ok`.
 
+## Add the union rule to an existing catalog
+
+A catalog made with `charts catalog create` already tracks a `.gitattributes` file that keeps both lines when two people add different tags at the same time. A catalog that was created earlier lacks it. In that catalog's folder, add the line, commit it, and sync:
+
+```bash
+cd ~/charts/services
+echo "tags.toml merge=union" >> .gitattributes
+git add .gitattributes
+git commit -m "Merge tags.toml lines from both sides"
+charts catalog sync services
+```
+
+## Run `charts check` in CI
+
+Run `charts check` on a catalog's pull or merge requests so a broken entry is caught before it is merged. The check needs Charts, a clone of every catalog the entries link to, and the catalog under test. The two example workflows set this up:
+
+- [GitHub Actions](../examples/ci/github-charts-check.yml)
+- [GitLab CI](../examples/ci/gitlab-charts-check.yml)
+
+Both read the variable `CHARTS_CATALOGS`, one `<name>=<remote>` per line, for example:
+
+```text
+services=https://example.com/charts-services.git
+shared=https://example.com/charts-shared.git
+```
+
+They clone and register each listed catalog with `charts catalog clone`, check out the commit under test in the catalog that `CHARTS_CATALOG` names, and run `charts check --catalog <name>` on it. `check` exits with 3 when the catalog has errors, which fails the job. CI never writes, so the sync warning that a detached checkout prints is expected.
+
+## Split catalogs per team or domain
+
+One catalog is enough while a few people write to it. Entries are one file each, so concurrent writes to different entries merge without a conflict, and a conflict on one entry stops with a clear error. Split into several catalogs when a catalog gets many writers, when teams want to review their own entries, or when a domain has entries that other teams should not see. Create one catalog for each team or domain with `charts catalog create`, and register the ones that a machine needs.
+
+Links between catalogs work as follows. Entry IDs are unique across all registered catalogs, so a Repository's `depends-on` list can name an entry in another catalog by its ID. A Repository's `system` link must name a System in the same catalog. A check of one catalog needs the other catalogs it links to registered on the same machine, so list them all in `CHARTS_CATALOGS` in CI.
+
 ## Next steps
 
 - Ask an agent to find or change entries. The [charts skill](../.agents/skills/charts/SKILL.md) tells it how.
