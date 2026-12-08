@@ -76,6 +76,9 @@ function makeFixture(): Fixture {
   }
   execFileSync("git", ["init", "--bare", "--quiet", remote]);
   new CatalogGitCli().initialize(root, remote);
+  // The commands under test commit here, and a CI runner has no Git identity.
+  execFileSync("git", ["-C", root, "config", "user.name", "Charts Test"]);
+  execFileSync("git", ["-C", root, "config", "user.email", "charts@example.com"]);
   new FileCatalogRegistry(registryPath).register({ name: "nautilus", path: root, remote });
   write(root, "tags.toml", 'utility = "Shared tools."\nlibrary = "Reusable code."\n');
   write(root, "systems/alpha.toml", 'name = "Alpha"\ndescription = "Alpha system."\nowner = "Team Alpha"\n');
