@@ -9,9 +9,9 @@ Charts stores Systems, Repositories, and Externals as TOML files. Use this skill
 
 ## Locate Charts
 
-Run `charts --version` or `charts describe --json` from any folder. If `charts` is not found, stop and ask the catalog owner to install it as the [README](../../../README.md#install) shows. `charts describe --json` lists each command, option, output field, and error code. With `--json`, a failure prints `{"error": {"code", "message", "details"}}`; act on the code, not the message.
+Run `charts --version` or `charts describe --json` from any folder. If `charts` is not found, stop and ask the catalog owner to install it with Homebrew: `brew install manuelstolze/nautilus/nautilus-charts`, after adding the tap and running `brew trust` as the [tap repository](https://github.com/manuelstolze/homebrew-nautilus) describes. `charts describe --json` lists each command, option, output field, and error code. With `--json`, a failure prints `{"error": {"code", "message", "details"}}`; act on the code, not the message.
 
-Use a catalog name supplied by the catalog owner. The catalog owner chooses the `--path` for each catalog repository; ask for it. A relative `--path` resolves against the current directory. A catalog must not lie inside the Charts root: `catalog create` and `catalog clone` refuse such a path with `usage`, and `catalog list` sets `inside_charts_root` for a registered one. Each catalog is a separate Git repository. For a first catalog or a further machine, follow [docs/getting-started.md](../../../docs/getting-started.md). Run `charts catalog list` to see registered catalogs. If no catalog is registered, commands that read or change catalog data return a usage error that names `charts catalog create` and `charts catalog clone`. Pass `--catalog <name>` for `find` searches and for `add`, `set`, `deps`, `rdeps`, and `check`. `show` and exact-ID lookups can omit it when catalogs are registered. The catalog registry is machine-local. Use `charts catalog list` to see registered catalogs; never read the registry or entry files. Do not guess a catalog name or local folder.
+Use a catalog name supplied by the catalog owner. The catalog owner chooses the `--path` for each catalog repository; ask for it. A relative `--path` resolves against the current directory. A catalog must not lie inside the Charts root: `catalog create` and `catalog clone` refuse such a path with `usage`, and `catalog list` sets `inside_charts_root` for a registered one. Each catalog is a separate Git repository. The Charts root is the folder that holds the installed Charts or its checkout. For a first catalog or a further machine, follow [Set up a catalog on a machine](reference.md#set-up-a-catalog-on-a-machine). Run `charts catalog list` to see registered catalogs. If no catalog is registered, commands that read or change catalog data return a usage error that names `charts catalog create` and `charts catalog clone`. Pass `--catalog <name>` for `find` searches and for `add`, `set`, `deps`, `rdeps`, and `check`. `show` and exact-ID lookups can omit it when catalogs are registered. The catalog registry is machine-local. Use `charts catalog list` to see registered catalogs; never read the registry or entry files. Do not guess a catalog name or local folder.
 
 ## List catalogs
 
@@ -68,7 +68,7 @@ Use a local code-repository path only when `local_path_status` is `ok`. A path f
 ## Add an entry
 
 1. Search all catalogs for the ID first. IDs must be unique across Systems, Repositories, Externals, and catalogs. Use an explicit lowercase kebab-case ID.
-2. Use the field names in [the structure guide](../../../docs/structure.md). Pass a JSON object. JSON is a text format for structured data. Include a required `description`. Do not include an `id` field.
+2. Use the [entry fields](reference.md#entry-fields). Pass a JSON object. JSON is a text format for structured data. Include a required `description`. Do not include an `id` field.
 3. Add `--catalog <name>` to select the destination catalog. A Repository belongs to one catalog only. Its `system` must name a System in that catalog. Its `depends-on` links can name entries in other registered catalogs.
 4. Use tags defined in that catalog's `tags.toml`. If a tag is missing, propose a lowercase kebab-case name and description. Ask the catalog owner to confirm both before passing `--new-tag '<name>=<description>'`.
 5. For a Repository, pass `--local-path <path>` only when the owner gives or approves the path. Charts checks the local Git root and any recorded code-repository remote from local Git data. It does not contact the code-repository remote.
@@ -93,7 +93,7 @@ Charts uses fast-forward sync. This means it updates local history only when it 
 
 1. Use `show` and `rdeps <id> --catalog <name>` to identify the entry and its dependents. For a System, also run `find --catalog <name> --system <id>`.
 2. Tell the catalog owner which catalog files and links would change. Ask how to handle dependents or Repositories in a System before removing an entry.
-3. Remove only the approved TOML entry and its matching local path mapping, if any. Update links only as the owner directs.
+3. Remove only the approved TOML entry and its matching local path mapping, if any ([where they are](reference.md#machine-local-files)). Update links only as the owner directs.
 4. Never delete a code repository, worktree, or repository file when removing an entry.
 5. Run `charts check --catalog <name>` and fix all errors.
 6. Commit the hand edit in the catalog repository, then run `charts catalog sync <name>`. Charts refuses the next `add` or `set` while entry files have uncommitted changes.
