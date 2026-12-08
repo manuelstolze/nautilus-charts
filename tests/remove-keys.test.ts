@@ -81,6 +81,9 @@ beforeEach(() => {
   const remote = join(temporary, "shop.git");
   execFileSync("git", ["init", "--bare", "--quiet", remote]);
   new CatalogGitCli().initialize(catalog, remote);
+  // The script under test commits here, and a CI runner has no Git identity.
+  git("config", "user.name", "Charts Test");
+  git("config", "user.email", "charts@example.com");
   new FileCatalogRegistry(registryPath).register({ name: "shop", path: catalog, remote });
   writeFileSync(join(catalog, "local", "paths.toml"), "", "utf8");
   commitFixture({
