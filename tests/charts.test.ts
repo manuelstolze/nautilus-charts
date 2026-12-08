@@ -193,7 +193,7 @@ describe("named catalog setup", () => {
     );
   });
 
-  test("does not overwrite local history when catalog branches have diverged", () => {
+  test("does not overwrite local history when catalog branches conflict", () => {
     const remote = join(temporary, "diverged.git");
     const localPath = join(temporary, "local-catalog");
     const peerPath = join(temporary, "peer-catalog");
@@ -211,13 +211,13 @@ describe("named catalog setup", () => {
     execFileSync("git", ["-C", peerPath, "config", "user.name", "Charts Test"]);
     execFileSync("git", ["-C", peerPath, "config", "user.email", "charts@example.com"]);
 
-    writeFileSync(join(localPath, "systems", "local.toml"), 'description = "Local change."\n', "utf8");
-    execFileSync("git", ["-C", localPath, "add", "systems/local.toml"]);
+    writeFileSync(join(localPath, "systems", "shared.toml"), 'description = "Local change."\n', "utf8");
+    execFileSync("git", ["-C", localPath, "add", "systems/shared.toml"]);
     execFileSync("git", ["-C", localPath, "commit", "--quiet", "-m", "Local change"]);
     const localHead = execFileSync("git", ["-C", localPath, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
 
-    writeFileSync(join(peerPath, "systems", "remote.toml"), 'description = "Remote change."\n', "utf8");
-    execFileSync("git", ["-C", peerPath, "add", "systems/remote.toml"]);
+    writeFileSync(join(peerPath, "systems", "shared.toml"), 'description = "Remote change."\n', "utf8");
+    execFileSync("git", ["-C", peerPath, "add", "systems/shared.toml"]);
     execFileSync("git", ["-C", peerPath, "commit", "--quiet", "-m", "Remote change"]);
     execFileSync("git", ["-C", peerPath, "push", "--quiet", "origin", "HEAD"]);
     const remoteHead = execFileSync("git", ["-C", peerPath, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
@@ -229,7 +229,7 @@ describe("named catalog setup", () => {
       execFileSync("git", ["-C", remote, "rev-parse", `refs/heads/${branch}`], { encoding: "utf8" }).trim(),
       remoteHead,
     );
-    assert.equal(readFileSync(join(localPath, "systems", "local.toml"), "utf8"), 'description = "Local change."\n');
+    assert.equal(readFileSync(join(localPath, "systems", "shared.toml"), "utf8"), 'description = "Local change."\n');
   });
 
   test("warns and keeps local data when a catalog write cannot reach its remote", () => {

@@ -4,11 +4,16 @@ import { resolve, join } from "node:path";
 import type { CatalogGit as CatalogGitPort } from "../commands/ports.ts";
 import { remoteHasCredentials } from "../domain/validation.ts";
 
+/** The most pushes one write attempts when the remote keeps rejecting them. */
+const MAX_PUSHES = 3;
+
 function runGit(args: string[], cwd?: string, timeout = 120_000): string {
   const result = spawnSync("git", args, {
     ...(cwd ? { cwd } : {}),
     encoding: "utf8",
     timeout,
+    // Charts reads Git's messages, so they must not depend on the user's language.
+    env: { ...process.env, LC_ALL: "C" },
   });
   if (result.error) throw new Error(`Git could not run: ${result.error.message}`);
   if (result.status !== 0) {
@@ -126,7 +131,7 @@ export class CatalogGitCli implements CatalogGitPort {
     const remoteRef = `refs/heads/${branch}`;
     if (!runGit(["ls-remote", "--heads", "origin", remoteRef], path, 30_000)) return;
     runGit(["fetch", "--quiet", "origin", remoteRef], path, 30_000);
-    runGit(["merge", "--ff-only", "--no-edit", "FETCH_HEAD"], path);
+    integrateFetched(path);
   }
 
   syncWrite(rawPath: string, remote: string): void {
@@ -137,6 +142,48 @@ export class CatalogGitCli implements CatalogGitPort {
     if (!hasCommit(path)) throw new Error("catalog has no local commit to sync");
     const branch = runGit(["branch", "--show-current"], path);
     if (!branch) throw new Error("catalog is not on a branch");
-    runGit(["push", "--porcelain", "origin", `HEAD:refs/heads/${branch}`], path, 30_000);
+    for (let push = 1; ; push++) {
+      try {
+        runGit(["push", "--porcelain", "origin", `HEAD:refs/heads/${branch}`], path, 30_000);
+        return;
+      } catch (error) {
+        if (!isRejectedPush(error)) throw error;
+        if (push >= MAX_PUSHES) {
+          throw new Error(`catalog push was rejected ${MAX_PUSHES} times; local commits were kept`, { cause: error });
+        }
+        this.syncRead(path, remote);
+      }
+    }
   }
+}
+
+function isRejectedPush(error: unknown): boolean {
+  return error instanceof Error && /failed to push some refs/.test(error.message);
+}
+
+/** Moves the fetched remote branch into the local one: a fast-forward when only behind, else a rebase. */
+function integrateFetched(path: string): void {
+  const [ahead, behind] = runGit(["rev-list", "--left-right", "--count", "HEAD...FETCH_HEAD"], path)
+    .split(/\s+/)
+    .map(Number);
+  if (!behind) return;
+  if (!ahead) {
+    runGit(["merge", "--ff-only", "--no-edit", "FETCH_HEAD"], path);
+    return;
+  }
+  try {
+    runGit(["rebase", "FETCH_HEAD"], path);
+  } catch (error) {
+    abortRebase(path, error);
+  }
+}
+
+/** Leaves no rebase in progress, then rethrows the rebase failure. */
+function abortRebase(path: string, failure: unknown): never {
+  try {
+    runGit(["rebase", "--abort"], path);
+  } catch (error) {
+    throw new Error(`catalog rebase could not be aborted in ${path}: ${(error as Error).message}`, { cause: error });
+  }
+  throw failure;
 }

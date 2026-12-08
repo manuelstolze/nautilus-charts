@@ -1,0 +1,100 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { afterEach, beforeEach, describe, test } from "node:test";
+import { CatalogGitCli } from "../src/adapters/catalog-git.ts";
+
+let temporary = "";
+let remote = "";
+const catalogGit = new CatalogGitCli();
+
+beforeEach(() => {
+  temporary = mkdtempSync(join(tmpdir(), "charts-sync-"));
+  remote = join(temporary, "remote.git");
+  execFileSync("git", ["init", "--bare", "--quiet", remote]);
+});
+afterEach(() => rmSync(temporary, { recursive: true, force: true }));
+
+function git(path: string, ...args: string[]): string {
+  return execFileSync("git", ["-C", path, ...args], { encoding: "utf8" }).trim();
+}
+
+/** A clone with an identity; the first clone also seeds the remote with the initial commit. */
+function clone(name: string, seed = false): string {
+  const path = join(temporary, name);
+  if (seed) catalogGit.initialize(path, remote);
+  else catalogGit.clone(path, remote);
+  git(path, "config", "user.name", "Charts Test");
+  git(path, "config", "user.email", "charts@example.com");
+  if (seed) {
+    catalogGit.commit(path, [], "Create the catalog");
+    catalogGit.syncWrite(path, remote);
+  }
+  return path;
+}
+
+/** Writes a file and commits it the way a catalog write does. */
+function write(path: string, file: string, text: string): void {
+  mkdirSync(dirname(join(path, file)), { recursive: true });
+  writeFileSync(join(path, file), text, "utf8");
+  catalogGit.commit(path, [file], `Write ${file}`);
+}
+
+function remoteFile(file: string): string {
+  const branch = git(remote, "symbolic-ref", "--short", "HEAD");
+  return execFileSync("git", ["-C", remote, "show", `${branch}:${file}`], { encoding: "utf8" });
+}
+
+describe("catalog sync rebase and retry", () => {
+  test("rebases a rejected push onto the remote so both entries reach it", () => {
+    const first = clone("first", true);
+    const second = clone("second");
+    write(first, "systems/alpha.toml", 'description = "Alpha."\n');
+    catalogGit.syncWrite(first, remote);
+    write(second, "systems/beta.toml", 'description = "Beta."\n');
+    // The second clone has not synced, so its push finds new remote commits.
+    catalogGit.syncWrite(second, remote);
+    assert.equal(remoteFile("systems/alpha.toml"), 'description = "Alpha."\n');
+    assert.equal(remoteFile("systems/beta.toml"), 'description = "Beta."\n');
+  });
+
+  test("retries a push that races a write between its fetch and push", () => {
+    const first = clone("first", true);
+    const second = clone("second");
+    write(second, "systems/beta.toml", 'description = "Beta."\n');
+    write(first, "systems/alpha.toml", 'description = "Alpha."\n');
+    // A pre-receive hook cannot race the fetch, so the second clone fetches before the first pushes.
+    catalogGit.syncRead(second, remote);
+    catalogGit.syncWrite(first, remote);
+    catalogGit.syncWrite(second, remote);
+    assert.ok(remoteFile("systems/alpha.toml"));
+    assert.ok(remoteFile("systems/beta.toml"));
+    assert.equal(git(second, "rev-parse", "HEAD"), git(remote, "rev-parse", "HEAD"));
+  });
+
+  test("stops after 3 push attempts when the remote rejects every push, and keeps the local commit", () => {
+    const first = clone("first", true);
+    const attempts = join(temporary, "attempts");
+    const hook = join(remote, "hooks", "pre-receive");
+    writeFileSync(hook, `#!/bin/sh\necho x >> "${attempts}"\nexit 1\n`, "utf8");
+    chmodSync(hook, 0o755);
+    // A global core.hooksPath would otherwise hide the remote's own hooks.
+    git(remote, "config", "core.hooksPath", join(remote, "hooks"));
+    write(first, "systems/alpha.toml", 'description = "Alpha."\n');
+    const head = git(first, "rev-parse", "HEAD");
+    assert.throws(() => catalogGit.syncWrite(first, remote), /rejected 3 times/);
+    assert.equal(readFileSync(attempts, "utf8").trim().split("\n").length, 3);
+    assert.equal(git(first, "rev-parse", "HEAD"), head);
+  });
+
+  test("keeps local data and the original error when the remote is unreachable", () => {
+    const first = clone("first", true);
+    write(first, "systems/alpha.toml", 'description = "Alpha."\n');
+    rmSync(remote, { recursive: true, force: true });
+    assert.throws(() => catalogGit.syncWrite(first, remote));
+    assert.equal(existsSync(join(first, "systems", "alpha.toml")), true);
+    assert.equal(git(first, "status", "--porcelain"), "");
+  });
+});
