@@ -9,8 +9,6 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    env:
-      XDG_CONFIG_HOME: ${{ runner.temp }}/charts-config
     steps:
       - name: Check out the repository
         uses: actions/checkout@v7
@@ -19,7 +17,11 @@ jobs:
         with:
           node-version: 26
           cache: npm
-      - name: Install dependencies
-        run: npm ci
-      - name: Run checks
-        run: npm run check
+      - name: Install dependencies and run checks
+        # The runner context is not available in a job's env, only in a step's.
+        env:
+          XDG_CONFIG_HOME: ${{ runner.temp }}/charts-config
+          XDG_STATE_HOME: ${{ runner.temp }}/charts-state
+        run: |
+          npm ci
+          npm run check
