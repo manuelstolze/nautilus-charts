@@ -164,9 +164,30 @@ shop-common-lib = "~/code/shop/shop-common-lib"
 
 Each named catalog, such as `services` or `personal`, is an independent Git repository with one configured `origin` remote. `origin` is Git's local name for the remote address. Each machine maps catalog names to local folders in `~/.config/nautilus-charts/catalogs.json`, or in `$XDG_CONFIG_HOME/nautilus-charts/catalogs.json` when `XDG_CONFIG_HOME` is set. Catalog names, local folders, and code-repository paths are not synced. Entry IDs are unique across registered catalogs. A Repository's `depends-on` links can name entries in another registered catalog, but its `system` link must name a System in the same catalog.
 
-Charts contacts only registered catalog repositories. It never contacts listed code repositories. A due read syncs all registered catalogs every 15 minutes by default. `CHARTS_READ_SYNC_INTERVAL_MS` sets the interval in milliseconds; `0` syncs on every read. A write commits its entry and any new tags, then syncs only the changed catalog. `charts catalog sync <name>` syncs one catalog on request. Sync uses fast-forward updates, which move local history forward without a merge. Charts never force-pushes. A remote failure warns and keeps local data.
+Charts contacts only registered catalog repositories. It never contacts listed code repositories. A due read syncs all registered catalogs every 15 minutes by default. `CHARTS_READ_SYNC_INTERVAL_MS` sets the interval in milliseconds; `0` syncs on every read. A write commits its entry and any new tags, then syncs only the changed catalog. `charts catalog sync <name>` syncs one catalog on request. [Syncing catalogs](#syncing-catalogs) explains how a sync updates a catalog, resolves concurrent writes, and reports its state. Charts never force-pushes. A remote failure warns and keeps local data.
 
-`charts catalog list` prints each registered catalog's name, local path, and remote; `--json` returns `{ catalogs: [{ name, path, remote, inside_charts_root }] }`, where `inside_charts_root` is true when the path is the Charts root or lies inside it; the text output then prints one warning line for that catalog. It succeeds with an empty registry. `charts catalog create <name> --path <folder> --remote <url>` makes an empty local catalog. `charts catalog clone <name> --path <folder> --remote <url>` clones a catalog. Both register the selected folder and its one remote in this machine's registry. If no catalog is registered, commands that read or change catalog data return a usage error that names `charts catalog create` and `charts catalog clone`. A `--catalog <name>` option selects a catalog for scoped commands. With catalogs registered, `add`, `set`, `deps`, `rdeps`, `check`, and text search use `--catalog`. `show <id>` and exact-ID `find <id>` can search registered catalogs without it.
+`charts catalog list` prints each registered catalog's name, local path, and remote; `--json` returns `{ catalogs: [{ name, path, remote, sync, inside_charts_root }] }`, where `inside_charts_root` is true when the path is the Charts root or lies inside it; the text output then prints one warning line for that catalog. The text output prints each catalog's sync state in a `SYNC` column. `sync` is `{ state, ahead, behind, last_synced }`, described in [Syncing catalogs](#syncing-catalogs). It succeeds with an empty registry. `charts catalog create <name> --path <folder> --remote <url>` makes an empty local catalog. `charts catalog clone <name> --path <folder> --remote <url>` clones a catalog. Both register the selected folder and its one remote in this machine's registry. If no catalog is registered, commands that read or change catalog data return a usage error that names `charts catalog create` and `charts catalog clone`. A `--catalog <name>` option selects a catalog for scoped commands. With catalogs registered, `add`, `set`, `deps`, `rdeps`, `check`, and text search use `--catalog`. `show <id>` and exact-ID `find <id>` can search registered catalogs without it.
+
+### Syncing catalogs
+
+A catalog is ahead of its remote when it has local commits the remote lacks, behind when the remote has commits it lacks, and diverged when both are true. Sync handles each case, and each is the same for a write, a due read, and `charts catalog sync`:
+
+- **Behind.** Charts fast-forwards the catalog, which moves local history forward without a merge.
+- **Rejected push.** When a push is rejected because the remote has new commits, Charts fetches, rebases the unpushed local commits onto the remote branch, and pushes again. It makes at most 3 pushes in total, then stops with a warning and keeps the local commits. Entries are one file each, so two people who write different entries never conflict. Charts never force-pushes; the retry pushes the rebased commits normally.
+- **Conflict.** When the rebase hits a conflict, Charts aborts the rebase, leaves the local commits unchanged, and fails with the error code `sync-conflict` (category external, exit 4). `details.ids` names every catalog entry with a conflict; `details.files` names the conflicting files that are not entries. `add`, `set`, and `catalog sync` report this error instead of a warning, and the local commit stays. Resolve the conflict by hand in the catalog repository, then run `charts catalog sync <name>`.
+- **Other failures.** A failure that is not a conflict, such as an unreachable remote, stays a warning and keeps local data.
+- **Due reads.** A due read that finds a catalog ahead or diverged runs the same rebase and push, so a machine whose last push was rejected recovers on its own. A conflict on a due read is a warning, not a failure of the read, and leaves the local commits unchanged.
+- **Tags.** `charts catalog create` writes a tracked `.gitattributes` with `tags.toml merge=union` in the first commit. Charts only appends tags, so concurrent tag additions keep both lines. A duplicate tag key from the merge is caught by `charts check`. [docs/getting-started.md](getting-started.md#add-the-union-rule-to-an-existing-catalog) shows how to add the line to an existing catalog.
+
+`charts catalog list --json` reports a `sync` object for each catalog:
+
+| Field | Value |
+| --- | --- |
+| `state` | `in-sync`, `ahead`, `behind`, `diverged`, or `unknown` |
+| `ahead`, `behind` | The commit counts, or `null` when the state is `unknown` |
+| `last_synced` | An ISO 8601 time of the last successful sync, or `null` |
+
+The state is computed from local Git data, compared with the last known remote branch, and makes no network call. It is `unknown` for a catalog without a commit or without a known remote branch. `charts check --catalog <name>` reports a diverged catalog as an error, so it exits with 3, and an ahead catalog as a warning. [docs/getting-started.md](getting-started.md#run-charts-check-in-ci) shows how to run `check` in CI.
 
 The catalog owner chooses `--path`. A relative path resolves against the current directory. A catalog must not lie inside the Charts root: `catalog create` and `catalog clone` refuse a path that is the Charts root or lies inside it, after resolving `..` and symbolic links, with the error code `usage`, and create nothing. For example, `--path ~/charts/services` keeps a catalog outside the Charts root. [docs/getting-started.md](getting-started.md) walks through creating the first catalog and cloning it on a further machine.
 
@@ -198,6 +219,7 @@ For Repository `show --json`, Charts adds `resolved_ticket_key` and `ticket_key_
 
 - Files that are not valid TOML or have unknown or missing fields.
 - IDs that are not kebab-case or that repeat across entry types or registered catalogs.
+- A catalog that has diverged from its remote (an error) or is ahead of it (a warning), from local Git data.
 - `ticket-key` values that do not match the stated form, with the entry label and rule.
 - `system` and `depends-on` IDs that name no entry, and repositories that depend on themselves.
 - Tags missing from the selected catalog's `tags.toml` and invalid status values.
@@ -222,6 +244,7 @@ Charts follows the [shared command-line contract](conventions.md#command-line-co
 | `refused` | refused | 3 | A rule of Charts refuses the command, for example catalog files have uncommitted changes. | `errors`, `warnings` |
 | `invalid-entry` | refused | 3 | `add` or `set` fails validation; the attempted write is rolled back. | `errors`, `warnings` |
 | `external` | external | 4 | Git or a file failed, for example a catalog commit or rollback. | `errors`, `warnings` for writes |
+| `sync-conflict` | external | 4 | A rebase onto the remote hit a conflict, for `add`, `set`, or `catalog sync`. Charts aborts the rebase and keeps the local commits. | `ids`, `files` |
 | `unsupported-runtime` | external | 4 | The running Node is below `engines` in `package.json`. | `required`, `running` |
 
 ### The `describe` format

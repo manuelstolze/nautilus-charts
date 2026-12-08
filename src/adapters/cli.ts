@@ -1,4 +1,5 @@
 import type { AddResult } from "../commands/add.ts";
+import type { CatalogSync } from "../commands/catalog-list.ts";
 import type { CheckResult } from "../commands/check.ts";
 import type { FindResult } from "../commands/find.ts";
 import type { SetResult } from "../commands/set.ts";
@@ -436,7 +437,7 @@ export const COMMANDS: CommandSpec[] = [
     arguments: positionalSchema([KIND_SCHEMA, ID_SCHEMA]),
     options: optionsSchema(ENTRY_OPTIONS, ["catalog", "data"]),
     output: { type: "object", fields: { ...CHANGE_FIELDS, new_tags: "the added tags, only when there are any" } },
-    errors: ["usage", "invalid-entry", "refused", "external"],
+    errors: ["usage", "invalid-entry", "refused", "external", "sync-conflict"],
     parse: parseAdd,
   },
   {
@@ -452,7 +453,7 @@ export const COMMANDS: CommandSpec[] = [
       type: "object",
       fields: { ...CHANGE_FIELDS, changed: "the changed fields", new_tags: "the added tags" },
     },
-    errors: ["usage", "entry-not-found", "invalid-entry", "refused", "external"],
+    errors: ["usage", "entry-not-found", "invalid-entry", "refused", "external", "sync-conflict"],
     parse: parseSet,
   },
   {
@@ -485,7 +486,7 @@ export const COMMANDS: CommandSpec[] = [
       type: "object",
       fields: {
         catalogs:
-          "registered catalogs, each with name, path, and remote, and inside_charts_root, true when the path is the Charts root or lies inside it; list only",
+          "registered catalogs, each with name, path, and remote, inside_charts_root (true when the path is the Charts root or lies inside it), and sync, an object with state (in-sync, ahead, behind, diverged, or unknown), ahead and behind (commit counts, null when unknown), and last_synced (an ISO 8601 time, null when never synced); list only",
         ok: "true",
         action: "create, clone, or sync",
         name: "the catalog name",
@@ -493,7 +494,7 @@ export const COMMANDS: CommandSpec[] = [
         warnings: "sync warnings, only when needed",
       },
     },
-    errors: ["usage", "external"],
+    errors: ["usage", "external", "sync-conflict"],
     parse: parseCatalog,
   },
   {
@@ -778,7 +779,7 @@ export function describeModule(info: ModuleInfo): Description {
 
 export function renderCatalogList(
   json: boolean,
-  catalogs: Array<{ name: string; path: string; remote: string; inside_charts_root: boolean }>,
+  catalogs: Array<{ name: string; path: string; remote: string; inside_charts_root: boolean; sync: CatalogSync }>,
 ): number {
   if (json) {
     printJson({ catalogs });
@@ -788,8 +789,9 @@ export function renderCatalogList(
     console.log("No catalogs registered.");
     return 0;
   }
-  console.log("NAME\tPATH\tREMOTE");
-  for (const catalog of catalogs) console.log(`${catalog.name}\t${catalog.path}\t${catalog.remote}`);
+  console.log("NAME\tPATH\tREMOTE\tSYNC");
+  for (const catalog of catalogs)
+    console.log(`${catalog.name}\t${catalog.path}\t${catalog.remote}\t${catalog.sync.state}`);
   for (const catalog of catalogs.filter((item) => item.inside_charts_root)) {
     console.error(`WARNING: catalog ${catalog.name} lies inside the Charts root; a catalog must lie outside it`);
   }

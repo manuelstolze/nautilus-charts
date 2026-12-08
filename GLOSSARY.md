@@ -16,6 +16,14 @@ _Avoid_: Repo, project, codebase
 A named set of System, Repository, and External entries, such as `services` or `legacy`. A Repository belongs to one Named catalog, and entry IDs are unique across all Named catalogs.
 _Avoid_: Volume, shelf, profile
 
+**Sync state**:
+How a Named catalog's local branch relates to its remote branch: `in-sync`, `ahead` (local commits the remote lacks), `behind` (remote commits it lacks), `diverged` (both), or `unknown`. It comes from local Git data without a network call.
+_Avoid_: Sync status, drift
+
+**Sync conflict**:
+A rebase of a Named catalog's unpushed commits onto its remote branch that stops because both sides changed the same lines. Charts aborts the rebase, keeps the local commits, and fails with the error code `sync-conflict`, naming the entries in conflict.
+_Avoid_: Merge conflict, push failure
+
 **Independent repository**:
 A Repository that belongs to no System because it is not part of any product or platform, for example a small tool for your own use.
 _Avoid_: Personal system, standalone, misc

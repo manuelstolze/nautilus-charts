@@ -1,0 +1,49 @@
+# Runs `charts check` on a catalog in GitHub Actions.
+#
+# Put this file in the catalog repository as .github/workflows/charts-check.yml.
+# CHARTS_CATALOGS lists every catalog the check needs, one <name>=<remote> per line.
+# Include the catalog under test and every catalog that its entries link to.
+# CHARTS_CATALOG names the catalog under test. Replace the example names and remotes.
+name: charts-check
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  charts-check:
+    runs-on: ubuntu-latest
+    env:
+      CHARTS_CATALOGS: |
+        services=https://example.com/charts-services.git
+        shared=https://example.com/charts-shared.git
+      CHARTS_CATALOG: services
+      CHARTS_REMOTE: https://example.com/nautilus-charts.git
+      XDG_CONFIG_HOME: ${{ runner.temp }}/charts-config
+    steps:
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Install Charts
+        run: |
+          git clone --depth 1 "$CHARTS_REMOTE" "$RUNNER_TEMP/nautilus-charts"
+          npm ci --prefix "$RUNNER_TEMP/nautilus-charts"
+          mkdir -p "$RUNNER_TEMP/bin"
+          ln -s "$RUNNER_TEMP/nautilus-charts/bin/charts.js" "$RUNNER_TEMP/bin/charts"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Clone and register the catalogs
+        run: |
+          while IFS='=' read -r name remote; do
+            [ -z "$name" ] && continue
+            charts catalog clone "$name" --path "$RUNNER_TEMP/catalogs/$name" --remote "$remote"
+          done <<< "$CHARTS_CATALOGS"
+      - name: Use the commit under test
+        run: |
+          git -C "$RUNNER_TEMP/catalogs/$CHARTS_CATALOG" fetch --quiet origin "$GITHUB_SHA"
+          git -C "$RUNNER_TEMP/catalogs/$CHARTS_CATALOG" checkout --quiet --detach FETCH_HEAD
+      - name: Check the catalog
+        # CI never writes, so a sync warning from the detached checkout is expected.
+        run: charts check --catalog "$CHARTS_CATALOG"

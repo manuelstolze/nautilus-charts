@@ -25,7 +25,7 @@ import {
 import { CatalogGitCli } from "../src/adapters/catalog-git.ts";
 import { isInsideRoot } from "../src/adapters/charts-root.ts";
 import { FileCatalogRegistry, defaultCatalogRegistryPath } from "../src/adapters/catalog-registry.ts";
-import { syncDueCatalogs } from "../src/adapters/catalog-sync.ts";
+import { recordingSyncs, syncDueCatalogs } from "../src/adapters/catalog-sync.ts";
 import { FileCatalogSyncState } from "../src/adapters/catalog-sync-state.ts";
 import { GitCli } from "../src/adapters/git-cli.ts";
 import { TomlStore } from "../src/adapters/toml-store.ts";
@@ -163,7 +163,11 @@ export function buildPorts(options: Options, root: string, registry: FileCatalog
     git,
     ...(registration
       ? {
-          catalogGit: new CatalogGitCli(),
+          catalogGit: recordingSyncs(
+            new CatalogGitCli(),
+            registration.name,
+            new FileCatalogSyncState(`${registry.path}.sync-state.json`),
+          ),
           catalogPath: registration.path,
           catalogRemote: registration.remote,
         }
@@ -184,9 +188,22 @@ function readSyncInterval(override?: number): number {
   return interval;
 }
 
+/** The last successful sync, or null when the state file cannot be read: a list must still work. */
+function readLastSyncedAt(state: FileCatalogSyncState, name: string): number | null {
+  try {
+    return state.lastSyncedAt(name);
+  } catch {
+    // An unreadable state file only hides the time; the sync state itself comes from Git.
+    return null;
+  }
+}
+
 function runCatalogCommand(options: Options, root: string, registry: FileCatalogRegistry): number {
   if (options.catalogAction === "list") {
-    const catalogs = catalogList(registry).map((catalog) => ({
+    const state = new FileCatalogSyncState(`${registry.path}.sync-state.json`);
+    const catalogs = catalogList(registry, new CatalogGitCli(), (catalogName) =>
+      readLastSyncedAt(state, catalogName),
+    ).map((catalog) => ({
       ...catalog,
       inside_charts_root: isInsideRoot(root, catalog.path),
     }));
@@ -197,13 +214,18 @@ function runCatalogCommand(options: Options, root: string, registry: FileCatalog
     const catalog = registry.get(name);
     if (!catalog) throw new ChartsError("usage", `unknown catalog: ${name}`);
     const warnings: string[] = [];
+    let markSynced = false;
     try {
       new CatalogGitCli().syncWrite(catalog.path, catalog.remote);
-    } catch {
+      markSynced = true;
+    } catch (error) {
+      if (error instanceof ChartsError && error.code === "sync-conflict") throw error;
       warnings.push(`catalog ${JSON.stringify(name)} could not sync; local data was kept`);
     }
     try {
-      new FileCatalogSyncState(`${registry.path}.sync-state.json`).markAttemptedAt(name, Date.now());
+      const state = new FileCatalogSyncState(`${registry.path}.sync-state.json`);
+      state.markAttemptedAt(name, Date.now());
+      if (markSynced) state.markSyncedAt(name, Date.now());
     } catch {
       warnings.push(`catalog ${JSON.stringify(name)} sync time could not be saved`);
     }

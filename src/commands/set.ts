@@ -154,8 +154,9 @@ export function set(ports: Ports, options: SetOptions): SetResult {
     }
     try {
       ports.catalogGit!.syncWrite(ports.catalogPath!, ports.catalogRemote!);
-    } catch {
-      // The write is committed locally; a failed sync is only a warning.
+    } catch (error) {
+      // A conflict fails the write; its commit stays local. Any other sync failure is only a warning.
+      if (error instanceof ChartsError && error.code === "sync-conflict") return { ok: false, error };
       validation = {
         ...validation,
         warnings: [

@@ -23,6 +23,7 @@ import { renderError } from "../src/adapters/cli.ts";
 import { GitCli } from "../src/adapters/git-cli.ts";
 import { CatalogGitCli } from "../src/adapters/catalog-git.ts";
 import { FileCatalogRegistry } from "../src/adapters/catalog-registry.ts";
+import { FileCatalogSyncState } from "../src/adapters/catalog-sync-state.ts";
 import { TomlStore } from "../src/adapters/toml-store.ts";
 import { checkCatalog as validateCatalog } from "../src/commands/check.ts";
 import { showEntry } from "../src/commands/show.ts";
@@ -193,7 +194,7 @@ describe("named catalog setup", () => {
     );
   });
 
-  test("does not overwrite local history when catalog branches have diverged", () => {
+  test("does not overwrite local history when catalog branches conflict", () => {
     const remote = join(temporary, "diverged.git");
     const localPath = join(temporary, "local-catalog");
     const peerPath = join(temporary, "peer-catalog");
@@ -211,13 +212,13 @@ describe("named catalog setup", () => {
     execFileSync("git", ["-C", peerPath, "config", "user.name", "Charts Test"]);
     execFileSync("git", ["-C", peerPath, "config", "user.email", "charts@example.com"]);
 
-    writeFileSync(join(localPath, "systems", "local.toml"), 'description = "Local change."\n', "utf8");
-    execFileSync("git", ["-C", localPath, "add", "systems/local.toml"]);
+    writeFileSync(join(localPath, "systems", "shared.toml"), 'description = "Local change."\n', "utf8");
+    execFileSync("git", ["-C", localPath, "add", "systems/shared.toml"]);
     execFileSync("git", ["-C", localPath, "commit", "--quiet", "-m", "Local change"]);
     const localHead = execFileSync("git", ["-C", localPath, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
 
-    writeFileSync(join(peerPath, "systems", "remote.toml"), 'description = "Remote change."\n', "utf8");
-    execFileSync("git", ["-C", peerPath, "add", "systems/remote.toml"]);
+    writeFileSync(join(peerPath, "systems", "shared.toml"), 'description = "Remote change."\n', "utf8");
+    execFileSync("git", ["-C", peerPath, "add", "systems/shared.toml"]);
     execFileSync("git", ["-C", peerPath, "commit", "--quiet", "-m", "Remote change"]);
     execFileSync("git", ["-C", peerPath, "push", "--quiet", "origin", "HEAD"]);
     const remoteHead = execFileSync("git", ["-C", peerPath, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
@@ -229,7 +230,7 @@ describe("named catalog setup", () => {
       execFileSync("git", ["-C", remote, "rev-parse", `refs/heads/${branch}`], { encoding: "utf8" }).trim(),
       remoteHead,
     );
-    assert.equal(readFileSync(join(localPath, "systems", "local.toml"), "utf8"), 'description = "Local change."\n');
+    assert.equal(readFileSync(join(localPath, "systems", "shared.toml"), "utf8"), 'description = "Local change."\n');
   });
 
   test("warns and keeps local data when a catalog write cannot reach its remote", () => {
@@ -418,24 +419,31 @@ describe("named catalog setup", () => {
 
     const listed = capture(() => main(["catalog", "list", "--json"], root));
     assert.equal(listed.result, 0);
-    assert.deepEqual(JSON.parse(listed.output.join("\\n")).catalogs, [
-      {
-        name: "nautilus",
-        path: root,
-        remote: execFileSync("git", ["-C", root, "remote", "get-url", "origin"], { encoding: "utf8" }).trim(),
-        inside_charts_root: false,
-      },
-      { name: "shared", path: sharedPath, remote: sharedRemote, inside_charts_root: false },
-      { name: "work", path: workPath, remote: workRemote, inside_charts_root: false },
-    ]);
+    const listedCatalogs = JSON.parse(listed.output.join("\\n")).catalogs as Array<{ sync: unknown }>;
+    for (const catalog of listedCatalogs) {
+      assert.deepEqual(Object.keys(catalog.sync as object), ["state", "ahead", "behind", "last_synced"]);
+    }
+    assert.deepEqual(
+      listedCatalogs.map(({ sync, ...rest }) => (void sync, rest)),
+      [
+        {
+          name: "nautilus",
+          path: root,
+          remote: execFileSync("git", ["-C", root, "remote", "get-url", "origin"], { encoding: "utf8" }).trim(),
+          inside_charts_root: false,
+        },
+        { name: "shared", path: sharedPath, remote: sharedRemote, inside_charts_root: false },
+        { name: "work", path: workPath, remote: workRemote, inside_charts_root: false },
+      ],
+    );
     const listedText = capture(() => main(["catalog", "list"], root));
     assert.equal(listedText.result, 0);
     assert.deepEqual(listedText.errors, []);
     assert.deepEqual(listedText.output, [
-      "NAME\tPATH\tREMOTE",
-      `nautilus\t${root}\t${execFileSync("git", ["-C", root, "remote", "get-url", "origin"], { encoding: "utf8" }).trim()}`,
-      `shared\t${sharedPath}\t${sharedRemote}`,
-      `work\t${workPath}\t${workRemote}`,
+      "NAME\tPATH\tREMOTE\tSYNC",
+      `nautilus\t${root}\t${execFileSync("git", ["-C", root, "remote", "get-url", "origin"], { encoding: "utf8" }).trim()}\tunknown`,
+      `shared\t${sharedPath}\t${sharedRemote}\tin-sync`,
+      `work\t${workPath}\t${workRemote}\tin-sync`,
     ]);
 
     const missingCatalog = capture(() =>
@@ -512,16 +520,19 @@ describe("named catalog setup", () => {
 
     const listed = capture(() => runCharts(["catalog", "list", "--json"], chartsRoot, registryPath));
     assert.equal(listed.result, 0);
-    assert.deepEqual(JSON.parse(listed.output.join("\n")).catalogs, [
-      { name: "inner", path: insidePath, remote: insideRemote, inside_charts_root: true },
-      { name: "nautilus", path: root, remote: outsideRemote, inside_charts_root: false },
-    ]);
+    assert.deepEqual(
+      JSON.parse(listed.output.join("\n")).catalogs.map(({ sync, ...rest }: { sync: unknown }) => (void sync, rest)),
+      [
+        { name: "inner", path: insidePath, remote: insideRemote, inside_charts_root: true },
+        { name: "nautilus", path: root, remote: outsideRemote, inside_charts_root: false },
+      ],
+    );
     const listedText = capture(() => runCharts(["catalog", "list"], chartsRoot, registryPath));
     assert.equal(listedText.result, 0);
     assert.deepEqual(listedText.output, [
-      "NAME\tPATH\tREMOTE",
-      `inner\t${insidePath}\t${insideRemote}`,
-      `nautilus\t${root}\t${outsideRemote}`,
+      "NAME\tPATH\tREMOTE\tSYNC",
+      `inner\t${insidePath}\t${insideRemote}\tunknown`,
+      `nautilus\t${root}\t${outsideRemote}\tunknown`,
     ]);
     assert.deepEqual(listedText.errors, [
       "WARNING: catalog inner lies inside the Charts root; a catalog must lie outside it",
@@ -1785,7 +1796,7 @@ describe("charts set", () => {
     mkdirSync(work);
     execFileSync("git", ["init", "-q", work]);
     write("local/paths.toml", 'alpha-app = "/old/path"\n');
-    execFileSync("git", ["-C", root, "add", ".gitignore"]);
+    execFileSync("git", ["-C", root, "add", ".gitignore", ".gitattributes"]);
     execFileSync("git", [
       "-C",
       root,
@@ -2242,5 +2253,110 @@ describe("typed errors", () => {
     });
     const text = capture(() => renderError(false, "odd"));
     assert.deepEqual([text.result, text.output, text.errors], [4, [], ["ERROR: odd"]]);
+  });
+});
+
+describe("check and the sync state of a catalog", () => {
+  const git = (path: string, ...args: string[]) => execFileSync("git", ["-C", path, ...args], { encoding: "utf8" });
+
+  /** Pushes the fixture catalog, then records a sync attempt so that reads do not sync first. */
+  function pushedCatalog(): string {
+    git(root, "push", "--quiet", "origin", "HEAD");
+    new FileCatalogSyncState(`${registryPath}.sync-state.json`).markAttemptedAt("nautilus", Date.now());
+    const peer = join(temporary, "peer");
+    new CatalogGitCli().clone(peer, git(root, "remote", "get-url", "origin").trim());
+    git(peer, "config", "user.name", "Charts Test");
+    git(peer, "config", "user.email", "charts@example.com");
+    return peer;
+  }
+
+  const runCheck = () =>
+    capture(() => runCharts(["check", "--catalog", "nautilus", "--json"], chartsRoot, registryPath, 3_600_000));
+
+  test("passes with a warning for a catalog that is only ahead", () => {
+    pushedCatalog();
+    write("systems/delta.toml", 'description = "Delta system."\n');
+    const result = runCheck();
+    assert.equal(result.result, 0, result.output.join("\n"));
+    assert.ok(
+      JSON.parse(result.output.join("\\n")).warnings.some((warning: string) => warning.includes("ahead of its remote")),
+    );
+  });
+
+  test("fails with exit 3 for a diverged catalog", () => {
+    const peer = pushedCatalog();
+    writeAt(peer, "systems/remote-only.toml", 'description = "Remote only."\n');
+    git(peer, "add", "-A");
+    git(peer, "commit", "--quiet", "-m", "Remote change");
+    git(peer, "push", "--quiet", "origin", "HEAD");
+    write("systems/delta.toml", 'description = "Delta system."\n');
+    git(root, "fetch", "--quiet", "origin");
+    const result = runCheck();
+    assert.equal(result.result, 3, result.output.join("\n"));
+    assert.ok(
+      JSON.parse(result.output.join("\\n")).errors.some((error: string) =>
+        error.includes("has diverged from its remote"),
+      ),
+    );
+  });
+});
+
+describe("due reads heal a catalog", () => {
+  const git = (path: string, ...args: string[]) =>
+    execFileSync("git", ["-C", path, ...args], { encoding: "utf8" }).trim();
+
+  /** Pushes the fixture catalog and returns a peer clone that can push to the same remote. */
+  function peerClone(): string {
+    git(root, "push", "--quiet", "origin", "HEAD");
+    const peer = join(temporary, "peer");
+    new CatalogGitCli().clone(peer, git(root, "remote", "get-url", "origin"));
+    git(peer, "config", "user.name", "Charts Test");
+    git(peer, "config", "user.email", "charts@example.com");
+    return peer;
+  }
+
+  function peerCommit(peer: string, file: string, text: string): void {
+    writeAt(peer, file, text);
+    git(peer, "add", "--", file);
+    git(peer, "commit", "--quiet", "-m", `Peer ${file}`);
+    git(peer, "push", "--quiet", "origin", "HEAD");
+  }
+
+  const readNow = () =>
+    capture(() => runCharts(["find", "missing", "--catalog", "nautilus", "--json"], chartsRoot, registryPath, 0));
+  const listed = () =>
+    JSON.parse(capture(() => runCharts(["catalog", "list", "--json"], chartsRoot, registryPath)).output.join("\\n"))
+      .catalogs[0].sync as { state: string; ahead: number | null; behind: number | null; last_synced: string | null };
+
+  test("pushes the unpushed commit of a diverged clone, and its state becomes in-sync", () => {
+    const peer = peerClone();
+    peerCommit(peer, "systems/remote-only.toml", 'description = "Remote only."\n');
+    write("systems/local-only.toml", 'description = "Local only."\n');
+    git(root, "fetch", "--quiet", "origin");
+    assert.equal(listed().state, "diverged");
+    assert.equal(listed().last_synced, null);
+
+    const result = readNow();
+    assert.equal(result.result, 0, result.errors.join("\n"));
+    assert.deepEqual(result.errors, []);
+    assert.deepEqual(listed().state, "in-sync");
+    assert.notEqual(listed().last_synced, null);
+    assert.equal(git(root, "rev-parse", "HEAD"), git(join(temporary, "nautilus.git"), "rev-parse", "HEAD"));
+    assert.ok(existsSync(join(root, "systems", "remote-only.toml")));
+  });
+
+  test("warns about a conflict, returns the normal result, and leaves the local commits unchanged", () => {
+    const peer = peerClone();
+    peerCommit(peer, "systems/alpha.toml", 'description = "Remote alpha."\n');
+    write("systems/alpha.toml", 'description = "Local alpha."\n');
+    const head = git(root, "rev-parse", "HEAD");
+
+    const result = readNow();
+    assert.equal(result.result, 0);
+    assert.deepEqual(JSON.parse(result.output.join("\\n")), { entries: [] });
+    assert.match(result.errors.join("\n"), /WARNING: catalog "nautilus" could not sync: .*alpha/);
+    assert.equal(git(root, "rev-parse", "HEAD"), head);
+    assert.equal(existsSync(join(root, ".git", "rebase-merge")), false);
+    assert.equal(listed().last_synced, null);
   });
 });

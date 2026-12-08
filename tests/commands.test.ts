@@ -9,10 +9,12 @@ import { set } from "../src/commands/set.ts";
 import { show } from "../src/commands/show.ts";
 import type { Ports } from "../src/commands/context.ts";
 import { validateCatalog } from "../src/domain/validation.ts";
-import type { Snapshot } from "../src/domain/catalog.ts";
+import type { Snapshot, SyncStatus } from "../src/domain/catalog.ts";
 import { FakeGit } from "./fakes/fake-git.ts";
 import { MemoryStore } from "./fakes/memory-store.ts";
-import type { ChartsError, ErrorCode } from "../src/domain/errors.ts";
+import { ChartsError, type ErrorCode } from "../src/domain/errors.ts";
+
+const UNKNOWN_SYNC: SyncStatus = { state: "unknown", ahead: null, behind: null };
 
 /** The typed error of a failed result, after checking its code. */
 function failed(
@@ -57,16 +59,30 @@ function catalog(localPaths: Record<string, string> | null = { "alpha-app": "/wo
 }
 
 describe("catalog list use case", () => {
-  test("returns each registered catalog through the registry port", () => {
-    const catalogs = [
-      { name: "work", path: "/catalog/work", remote: "https://example.com/work.git" },
-      { name: "shared", path: "/catalog/shared", remote: "https://example.com/shared.git" },
-    ];
-    assert.deepEqual(catalogList({ list: () => catalogs }), catalogs);
+  const catalogs = [
+    { name: "work", path: "/catalog/work", remote: "https://example.com/work.git" },
+    { name: "shared", path: "/catalog/shared", remote: "https://example.com/shared.git" },
+  ];
+  const statuses: Record<string, SyncStatus> = {
+    "/catalog/work": { state: "ahead", ahead: 2, behind: 0 },
+    "/catalog/shared": UNKNOWN_SYNC,
+  };
+  const git = { syncStatus: (path: string) => statuses[path]! };
+
+  test("returns each registered catalog with its sync state and last successful sync", () => {
+    const synced = Date.UTC(2026, 11, 8, 10, 30, 0);
+    const listed = catalogList({ list: () => catalogs }, git, (name) => (name === "work" ? synced : null));
+    assert.deepEqual(listed, [
+      { ...catalogs[0], sync: { state: "ahead", ahead: 2, behind: 0, last_synced: "2026-12-08T10:30:00.000Z" } },
+      { ...catalogs[1], sync: { state: "unknown", ahead: null, behind: null, last_synced: null } },
+    ]);
   });
 
   test("returns an empty list when no catalog is registered", () => {
-    assert.deepEqual(catalogList({ list: () => [] }), []);
+    assert.deepEqual(
+      catalogList({ list: () => [] }, git, () => null),
+      [],
+    );
   });
 });
 
@@ -158,6 +174,7 @@ describe("catalog read sync", () => {
       clone() {},
       assertWriteClean() {},
       commit() {},
+      syncStatus: () => UNKNOWN_SYNC,
       syncRead(path: string) {
         attempts.push(path);
         if (path === "offline") throw new Error("remote unavailable");
@@ -167,6 +184,7 @@ describe("catalog read sync", () => {
     const state = {
       lastAttemptedAt: (name: string) => saved.get(name) ?? null,
       markAttemptedAt: (name: string, timestamp: number) => saved.set(name, timestamp),
+      markSyncedAt: () => {},
     };
     const catalogs = [
       { name: "offline", path: "offline", remote: "offline.git" },
@@ -189,6 +207,68 @@ describe("catalog read sync", () => {
     assert.deepEqual(attempts, []);
     assert.deepEqual(syncDueCatalogs(catalogs, git, state, 1_000, 11_000), warnings);
     assert.deepEqual(attempts, ["offline", "online"]);
+  });
+});
+
+describe("catalog read sync healing", () => {
+  const catalogs = [{ name: "work", path: "work", remote: "work.git" }];
+
+  /** A catalog Git port that records its calls and reports the given sync state after a read. */
+  function recordingGit(status: SyncStatus, readError?: Error) {
+    const calls: string[] = [];
+    const git = {
+      initialize() {},
+      clone() {},
+      assertWriteClean() {},
+      commit() {},
+      syncStatus: () => status,
+      syncRead() {
+        calls.push("read");
+        if (readError) throw readError;
+      },
+      syncWrite() {
+        calls.push("write");
+      },
+    };
+    return { git, calls };
+  }
+  function recordingState() {
+    const synced = new Map<string, number>();
+    const state = {
+      lastAttemptedAt: () => null,
+      markAttemptedAt() {},
+      markSyncedAt: (name: string, timestamp: number) => synced.set(name, timestamp),
+    };
+    return { state, synced };
+  }
+
+  test("pushes the local commits of an ahead catalog and records the sync", () => {
+    const { git, calls } = recordingGit({ state: "ahead", ahead: 1, behind: 0 });
+    const { state, synced } = recordingState();
+    assert.deepEqual(syncDueCatalogs(catalogs, git, state, 0, 5_000), []);
+    assert.deepEqual(calls, ["read", "write"]);
+    assert.deepEqual([...synced], [["work", 5_000]]);
+  });
+
+  test("only reads a catalog that is in sync", () => {
+    const { git, calls } = recordingGit({ state: "in-sync", ahead: 0, behind: 0 });
+    const { state } = recordingState();
+    assert.deepEqual(syncDueCatalogs(catalogs, git, state, 0, 5_000), []);
+    assert.deepEqual(calls, ["read"]);
+  });
+
+  test("turns a conflict into a warning, keeps going, and does not record a sync", () => {
+    const conflict = new ChartsError("sync-conflict", "catalog sync conflicts with the remote in alpha", {
+      ids: ["alpha"],
+      files: [],
+    });
+    const { git, calls } = recordingGit({ state: "diverged", ahead: 1, behind: 1 }, conflict);
+    const { state, synced } = recordingState();
+    assert.deepEqual(syncDueCatalogs(catalogs, git, state, 0, 5_000), [
+      'catalog "work" could not sync: catalog sync conflicts with the remote in alpha',
+    ]);
+    assert.deepEqual(calls, ["read"]);
+    assert.equal(synced.size, 0);
   });
 });
 
@@ -327,6 +407,7 @@ describe("add use case", () => {
       clone() {},
       assertWriteClean() {},
       syncRead() {},
+      syncStatus: () => UNKNOWN_SYNC,
       syncWrite() {},
       commit(_path, files, message) {
         commits.push({ files, message });
@@ -602,6 +683,102 @@ describe("add use case", () => {
   });
 });
 
+describe("check use case sync state", () => {
+  function portsWithStatus(status: SyncStatus): Ports {
+    const ports: Ports = catalog();
+    ports.catalogName = "work";
+    ports.catalogPath = "/catalog/work";
+    ports.catalogRemote = "https://example.com/work.git";
+    ports.catalogGit = {
+      initialize() {},
+      clone() {},
+      assertWriteClean() {},
+      syncRead() {},
+      syncWrite() {},
+      syncStatus: () => status,
+      commit() {},
+    };
+    return ports;
+  }
+
+  test("reports a diverged catalog as an error", () => {
+    const { finding } = check(portsWithStatus({ state: "diverged", ahead: 2, behind: 1 }));
+    assert.equal(finding.errors.length, 1);
+    assert.match(finding.errors[0]!, /catalog "work" has diverged from its remote \(2 local, 1 remote commits\)/);
+  });
+
+  test("reports an ahead catalog as a warning only", () => {
+    const base = check(catalog()).finding;
+    const { finding } = check(portsWithStatus({ state: "ahead", ahead: 3, behind: 0 }));
+    assert.deepEqual(finding.errors, base.errors);
+    assert.equal(finding.warnings.length, base.warnings.length + 1);
+    assert.match(finding.warnings.at(-1)!, /3 commit\(s\) ahead/);
+  });
+
+  test("adds nothing for in-sync, behind, and unknown catalogs", () => {
+    const base = check(catalog()).finding;
+    for (const status of [
+      { state: "in-sync", ahead: 0, behind: 0 },
+      { state: "behind", ahead: 0, behind: 2 },
+      UNKNOWN_SYNC,
+    ] satisfies SyncStatus[])
+      assert.deepEqual(check(portsWithStatus(status)).finding, base, status.state);
+  });
+});
+
+describe("sync conflicts on a catalog write", () => {
+  /** Named-catalog ports whose sync fails with the given error. */
+  function conflictingPorts(syncError: Error): Ports {
+    const ports: Ports = catalog();
+    ports.catalogName = "work";
+    ports.catalogPath = "/catalog/work";
+    ports.catalogRemote = "https://example.com/work.git";
+    ports.catalogGit = {
+      initialize() {},
+      clone() {},
+      assertWriteClean() {},
+      syncRead() {},
+      syncStatus: () => UNKNOWN_SYNC,
+      syncWrite() {
+        throw syncError;
+      },
+      commit() {},
+    };
+    return ports;
+  }
+  const conflict = () =>
+    new ChartsError("sync-conflict", "catalog sync conflicts with the remote in alpha", { ids: ["alpha"], files: [] });
+
+  test("fails add and set with the conflict and its entry IDs", () => {
+    const added = failed(
+      add(conflictingPorts(conflict()), { kind: "system", id: "new-system", data: { description: "New." } }),
+      "sync-conflict",
+    );
+    assert.deepEqual(added.details, { ids: ["alpha"], files: [] });
+    const changed = failed(
+      set(conflictingPorts(conflict()), { id: "alpha", data: { description: "Changed." } }),
+      "sync-conflict",
+    );
+    assert.deepEqual(changed.details, { ids: ["alpha"], files: [] });
+  });
+
+  test("keeps other sync failures as warnings", () => {
+    const added = add(conflictingPorts(new Error("remote unreachable")), {
+      kind: "system",
+      id: "new-system",
+      data: { description: "New." },
+    });
+    assert.ok(added.ok);
+    assert.ok(added.validation.warnings.some((warning) => warning.includes("could not sync")));
+    const changed = set(conflictingPorts(new Error("remote unreachable")), {
+      id: "alpha",
+      data: { description: "Changed." },
+    });
+    assert.ok(changed.ok);
+    assert.ok(changed.validation.warnings.some((warning) => warning.includes("could not sync")));
+  });
+});
+
 describe("set use case", () => {
   function namedCatalogPorts() {
     const memory = catalog();
@@ -616,6 +793,7 @@ describe("set use case", () => {
       clone() {},
       assertWriteClean() {},
       syncRead() {},
+      syncStatus: () => UNKNOWN_SYNC,
       syncWrite() {
         syncWrites++;
       },

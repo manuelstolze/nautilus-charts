@@ -17,6 +17,7 @@ const R6_CODES = [
   "not-found",
   "refused",
   "external",
+  "sync-conflict",
 ];
 
 function run(args: string[]): { status: number | null; stdout: string; stderr: string } {
@@ -148,6 +149,18 @@ describe("command table", () => {
 
   test("gives every command a summary, schemas, output fields, and known error codes", () => {
     for (const command of COMMANDS) assert.deepEqual(problems(command), [], command.name);
+  });
+
+  test("lists sync-conflict for the commands that sync", () => {
+    for (const name of ["add", "set", "catalog"]) {
+      const command = COMMANDS.find((entry) => entry.name === name);
+      assert.ok(command?.errors.includes("sync-conflict"), name);
+    }
+    assert.equal(ERROR_CODES["sync-conflict"].category, "external");
+    assert.match(
+      readFileSync(join(REPO_ROOT, "docs", "structure.md"), "utf8"),
+      /\| `sync-conflict` \| external \| 4 \|/,
+    );
   });
 
   test("show describes repository install and check command fields", () => {

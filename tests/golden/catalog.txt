@@ -2,8 +2,8 @@
 $ charts "catalog" "list"
 exit: 0
 --- stdout
-NAME	PATH	REMOTE
-nautilus	<TMP>/catalogs/nautilus	<TMP>/nautilus.git
+NAME	PATH	REMOTE	SYNC
+nautilus	<TMP>/catalogs/nautilus	<TMP>/nautilus.git	unknown
 --- stderr
 
 ## list (--json)
@@ -16,6 +16,12 @@ exit: 0
       "name": "nautilus",
       "path": "<TMP>/catalogs/nautilus",
       "remote": "<TMP>/nautilus.git",
+      "sync": {
+        "state": "unknown",
+        "ahead": null,
+        "behind": null,
+        "last_synced": null
+      },
       "inside_charts_root": false
     }
   ]
@@ -26,9 +32,9 @@ exit: 0
 $ charts "catalog" "list"
 exit: 0
 --- stdout
-NAME	PATH	REMOTE
-inner	<TMP>/charts/catalogs/inner	<TMP>/inner.git
-nautilus	<TMP>/catalogs/nautilus	<TMP>/nautilus.git
+NAME	PATH	REMOTE	SYNC
+inner	<TMP>/charts/catalogs/inner	<TMP>/inner.git	unknown
+nautilus	<TMP>/catalogs/nautilus	<TMP>/nautilus.git	unknown
 --- stderr
 WARNING: catalog inner lies inside the Charts root; a catalog must lie outside it
 
@@ -42,12 +48,24 @@ exit: 0
       "name": "inner",
       "path": "<TMP>/charts/catalogs/inner",
       "remote": "<TMP>/inner.git",
+      "sync": {
+        "state": "unknown",
+        "ahead": null,
+        "behind": null,
+        "last_synced": null
+      },
       "inside_charts_root": true
     },
     {
       "name": "nautilus",
       "path": "<TMP>/catalogs/nautilus",
       "remote": "<TMP>/nautilus.git",
+      "sync": {
+        "state": "unknown",
+        "ahead": null,
+        "behind": null,
+        "last_synced": null
+      },
       "inside_charts_root": false
     }
   ]

@@ -1,4 +1,4 @@
-import type { Snapshot } from "../domain/catalog.ts";
+import type { Snapshot, SyncStatus } from "../domain/catalog.ts";
 import type { Data, Kind } from "../domain/entry.ts";
 import type { IgnoreCheck, LocalPathFact, NewTag } from "../domain/validation.ts";
 
@@ -32,6 +32,8 @@ export interface CatalogGit {
   syncRead(path: string, remote: string): void;
   /** Pushes the selected named catalog branch without force. */
   syncWrite(path: string, remote: string): void;
+  /** How the local branch relates to its remote branch, from local Git data only. Makes no network call. */
+  syncStatus(path: string, remote: string): SyncStatus;
 }
 
 export interface CatalogStore {
