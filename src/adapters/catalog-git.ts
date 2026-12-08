@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { resolve, join } from "node:path";
 import type { CatalogGit as CatalogGitPort } from "../commands/ports.ts";
+import type { SyncStatus } from "../domain/catalog.ts";
 import { ChartsError } from "../domain/errors.ts";
 import { remoteHasCredentials } from "../domain/validation.ts";
 
@@ -156,6 +157,29 @@ export class CatalogGitCli implements CatalogGitPort {
         }
         this.syncRead(path, remote);
       }
+    }
+  }
+
+  syncStatus(rawPath: string, remote: string): SyncStatus {
+    const unknown: SyncStatus = { state: "unknown", ahead: null, behind: null };
+    try {
+      validateRemote(remote);
+      const path = resolve(rawPath);
+      assertSingleRemote(path, remote);
+      const branch = hasCommit(path) ? runGit(["branch", "--show-current"], path) : "";
+      if (!branch) return unknown;
+      const [ahead, behind] = runGit(
+        ["rev-list", "--left-right", "--count", `HEAD...refs/remotes/origin/${branch}`],
+        path,
+      )
+        .split(/\s+/)
+        .map(Number);
+      if (ahead === undefined || behind === undefined || Number.isNaN(ahead + behind)) return unknown;
+      const state = ahead && behind ? "diverged" : ahead ? "ahead" : behind ? "behind" : "in-sync";
+      return { state, ahead, behind };
+    } catch {
+      // No remote-tracking branch yet, or a path that is not a catalog: the state is simply not known.
+      return unknown;
     }
   }
 }

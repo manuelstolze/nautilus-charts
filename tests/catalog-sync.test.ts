@@ -163,3 +163,41 @@ describe("tags.toml union merge", () => {
     assert.deepEqual({ ...parseToml(remoteFile("tags.toml")) }, { alpha: "First tag.", beta: "Second tag." });
   });
 });
+
+describe("catalog sync status", () => {
+  const states = () => ({
+    first: clone("first", true),
+    second: clone("second"),
+  });
+
+  test("reports in-sync, ahead, behind, and diverged with commit counts, without a network call", () => {
+    const { first, second } = states();
+    assert.deepEqual(catalogGit.syncStatus(first, remote), { state: "in-sync", ahead: 0, behind: 0 });
+    write(first, "systems/alpha.toml", 'description = "Alpha."\n');
+    assert.deepEqual(catalogGit.syncStatus(first, remote), { state: "ahead", ahead: 1, behind: 0 });
+    catalogGit.syncWrite(first, remote);
+    // The second clone has not fetched, so it cannot know the remote moved: that needs a fetch.
+    assert.deepEqual(catalogGit.syncStatus(second, remote), { state: "in-sync", ahead: 0, behind: 0 });
+    git(second, "fetch", "--quiet", "origin");
+    assert.deepEqual(catalogGit.syncStatus(second, remote), { state: "behind", ahead: 0, behind: 1 });
+    write(second, "systems/beta.toml", 'description = "Beta."\n');
+    assert.deepEqual(catalogGit.syncStatus(second, remote), { state: "diverged", ahead: 1, behind: 1 });
+  });
+
+  test("is unknown for a catalog without a commit or a remote branch", () => {
+    const path = join(temporary, "fresh");
+    catalogGit.initialize(path, remote);
+    assert.deepEqual(catalogGit.syncStatus(path, remote), { state: "unknown", ahead: null, behind: null });
+    const orphan = join(temporary, "orphan");
+    execFileSync("git", ["init", "--bare", "--quiet", join(temporary, "empty.git")]);
+    catalogGit.initialize(orphan, join(temporary, "empty.git"));
+    git(orphan, "config", "user.name", "Charts Test");
+    git(orphan, "config", "user.email", "charts@example.com");
+    catalogGit.commit(orphan, [], "Create the catalog");
+    assert.deepEqual(catalogGit.syncStatus(orphan, join(temporary, "empty.git")), {
+      state: "unknown",
+      ahead: null,
+      behind: null,
+    });
+  });
+});

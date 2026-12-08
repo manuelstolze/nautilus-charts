@@ -9,10 +9,12 @@ import { set } from "../src/commands/set.ts";
 import { show } from "../src/commands/show.ts";
 import type { Ports } from "../src/commands/context.ts";
 import { validateCatalog } from "../src/domain/validation.ts";
-import type { Snapshot } from "../src/domain/catalog.ts";
+import type { Snapshot, SyncStatus } from "../src/domain/catalog.ts";
 import { FakeGit } from "./fakes/fake-git.ts";
 import { MemoryStore } from "./fakes/memory-store.ts";
 import { ChartsError, type ErrorCode } from "../src/domain/errors.ts";
+
+const UNKNOWN_SYNC: SyncStatus = { state: "unknown", ahead: null, behind: null };
 
 /** The typed error of a failed result, after checking its code. */
 function failed(
@@ -158,6 +160,7 @@ describe("catalog read sync", () => {
       clone() {},
       assertWriteClean() {},
       commit() {},
+      syncStatus: () => UNKNOWN_SYNC,
       syncRead(path: string) {
         attempts.push(path);
         if (path === "offline") throw new Error("remote unavailable");
@@ -327,6 +330,7 @@ describe("add use case", () => {
       clone() {},
       assertWriteClean() {},
       syncRead() {},
+      syncStatus: () => UNKNOWN_SYNC,
       syncWrite() {},
       commit(_path, files, message) {
         commits.push({ files, message });
@@ -614,6 +618,7 @@ describe("sync conflicts on a catalog write", () => {
       clone() {},
       assertWriteClean() {},
       syncRead() {},
+      syncStatus: () => UNKNOWN_SYNC,
       syncWrite() {
         throw syncError;
       },
@@ -668,6 +673,7 @@ describe("set use case", () => {
       clone() {},
       assertWriteClean() {},
       syncRead() {},
+      syncStatus: () => UNKNOWN_SYNC,
       syncWrite() {
         syncWrites++;
       },
