@@ -10,6 +10,7 @@ import { FileCatalogRegistry, defaultCatalogRegistryPath } from "../src/adapters
 import { planKeyRemoval } from "../src/adapters/key-removal.ts";
 import { checkCatalog } from "../src/commands/check.ts";
 import { errorMessage } from "../src/domain/entry.ts";
+import { ChartsError } from "../src/domain/errors.ts";
 import { buildPorts } from "./charts.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -104,7 +105,11 @@ export function main(argv = process.argv.slice(2), root = ROOT, registryPath?: s
     }
     try {
       ports.catalogGit!.syncWrite(catalogPath, ports.catalogRemote!);
-    } catch {
+    } catch (error) {
+      if (error instanceof ChartsError && error.code === "sync-conflict") {
+        console.error(`ERROR: ${error.message}`);
+        return 4;
+      }
       console.error(`WARNING: catalog ${JSON.stringify(options.catalogName)} could not sync; local changes were kept`);
     }
     console.log(

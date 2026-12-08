@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { resolve, join } from "node:path";
 import type { CatalogGit as CatalogGitPort } from "../commands/ports.ts";
+import { ChartsError } from "../domain/errors.ts";
 import { remoteHasCredentials } from "../domain/validation.ts";
 
 /** The most pushes one write attempts when the remote keeps rejecting them. */
@@ -178,12 +179,32 @@ function integrateFetched(path: string): void {
   }
 }
 
-/** Leaves no rebase in progress, then rethrows the rebase failure. */
+/**
+ * Leaves no rebase in progress. A rebase that stopped on conflicts becomes a `sync-conflict` error
+ * that names the entries and other files in conflict; any other failure is rethrown.
+ */
 function abortRebase(path: string, failure: unknown): never {
+  const conflicts = runGit(["diff", "--name-only", "--diff-filter=U"], path).split("\n").filter(Boolean);
   try {
     runGit(["rebase", "--abort"], path);
   } catch (error) {
     throw new Error(`catalog rebase could not be aborted in ${path}: ${(error as Error).message}`, { cause: error });
   }
-  throw failure;
+  if (conflicts.length === 0) throw failure;
+  const ids: string[] = [];
+  const files: string[] = [];
+  for (const file of conflicts) {
+    const id = file.match(/^(?:systems|repositories|externals)\/([^/]+)\.toml$/)?.[1];
+    if (id) ids.push(id);
+    else files.push(file);
+  }
+  const named = [...ids, ...files].join(", ");
+  throw new ChartsError(
+    "sync-conflict",
+    `catalog sync conflicts with the remote in ${named}; local commits were kept`,
+    {
+      ids,
+      files,
+    },
+  );
 }

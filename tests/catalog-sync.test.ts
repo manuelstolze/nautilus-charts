@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, test } from "node:test";
 import { CatalogGitCli } from "../src/adapters/catalog-git.ts";
+import { ChartsError } from "../src/domain/errors.ts";
 
 let temporary = "";
 let remote = "";
@@ -98,3 +99,47 @@ describe("catalog sync rebase and retry", () => {
     assert.equal(git(first, "status", "--porcelain"), "");
   });
 });
+
+describe("catalog sync conflicts", () => {
+  test("aborts the rebase, keeps the local commit, and names the conflicting entry", () => {
+    const first = clone("first", true);
+    const second = clone("second");
+    write(first, "systems/alpha.toml", 'description = "Alpha."\n');
+    catalogGit.syncWrite(first, remote);
+    catalogGit.syncRead(second, remote);
+    write(first, "systems/alpha.toml", 'description = "First edit."\n');
+    catalogGit.syncWrite(first, remote);
+    write(second, "systems/alpha.toml", 'description = "Second edit."\n');
+    write(second, "notes.txt", "not an entry\n");
+    const head = git(second, "rev-parse", "HEAD");
+
+    const error = captured(() => catalogGit.syncWrite(second, remote));
+    assert.ok(error instanceof ChartsError);
+    assert.equal(error.code, "sync-conflict");
+    assert.deepEqual(error.details, { ids: ["alpha"], files: [] });
+    assert.equal(git(second, "rev-parse", "HEAD"), head);
+    assert.equal(existsSync(join(second, ".git", "rebase-merge")), false);
+    assert.equal(git(second, "status", "--porcelain"), "");
+    assert.equal(remoteFile("systems/alpha.toml"), 'description = "First edit."\n');
+  });
+
+  test("names conflicting files that are not entries in details.files", () => {
+    const first = clone("first", true);
+    const second = clone("second");
+    write(first, "tags.toml", 'one = "First."\n');
+    catalogGit.syncWrite(first, remote);
+    write(second, "tags.toml", 'one = "Second."\n');
+    const error = captured(() => catalogGit.syncWrite(second, remote));
+    assert.ok(error instanceof ChartsError);
+    assert.deepEqual(error.details, { ids: [], files: ["tags.toml"] });
+  });
+});
+
+function captured(action: () => void): unknown {
+  try {
+    action();
+  } catch (error) {
+    return error;
+  }
+  throw new Error("expected the action to throw");
+}

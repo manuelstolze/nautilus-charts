@@ -199,7 +199,8 @@ function runCatalogCommand(options: Options, root: string, registry: FileCatalog
     const warnings: string[] = [];
     try {
       new CatalogGitCli().syncWrite(catalog.path, catalog.remote);
-    } catch {
+    } catch (error) {
+      if (error instanceof ChartsError && error.code === "sync-conflict") throw error;
       warnings.push(`catalog ${JSON.stringify(name)} could not sync; local data was kept`);
     }
     try {

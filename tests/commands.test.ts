@@ -12,7 +12,7 @@ import { validateCatalog } from "../src/domain/validation.ts";
 import type { Snapshot } from "../src/domain/catalog.ts";
 import { FakeGit } from "./fakes/fake-git.ts";
 import { MemoryStore } from "./fakes/memory-store.ts";
-import type { ChartsError, ErrorCode } from "../src/domain/errors.ts";
+import { ChartsError, type ErrorCode } from "../src/domain/errors.ts";
 
 /** The typed error of a failed result, after checking its code. */
 function failed(
@@ -599,6 +599,58 @@ describe("add use case", () => {
     assert.equal(error.category, "external");
     assert.equal(error.message, "could not add system new-system: a write failed");
     assert.deepEqual(error.details, { errors: ["could not write system new-system: disk full"], warnings: [] });
+  });
+});
+
+describe("sync conflicts on a catalog write", () => {
+  /** Named-catalog ports whose sync fails with the given error. */
+  function conflictingPorts(syncError: Error): Ports {
+    const ports: Ports = catalog();
+    ports.catalogName = "work";
+    ports.catalogPath = "/catalog/work";
+    ports.catalogRemote = "https://example.com/work.git";
+    ports.catalogGit = {
+      initialize() {},
+      clone() {},
+      assertWriteClean() {},
+      syncRead() {},
+      syncWrite() {
+        throw syncError;
+      },
+      commit() {},
+    };
+    return ports;
+  }
+  const conflict = () =>
+    new ChartsError("sync-conflict", "catalog sync conflicts with the remote in alpha", { ids: ["alpha"], files: [] });
+
+  test("fails add and set with the conflict and its entry IDs", () => {
+    const added = failed(
+      add(conflictingPorts(conflict()), { kind: "system", id: "new-system", data: { description: "New." } }),
+      "sync-conflict",
+    );
+    assert.deepEqual(added.details, { ids: ["alpha"], files: [] });
+    const changed = failed(
+      set(conflictingPorts(conflict()), { id: "alpha", data: { description: "Changed." } }),
+      "sync-conflict",
+    );
+    assert.deepEqual(changed.details, { ids: ["alpha"], files: [] });
+  });
+
+  test("keeps other sync failures as warnings", () => {
+    const added = add(conflictingPorts(new Error("remote unreachable")), {
+      kind: "system",
+      id: "new-system",
+      data: { description: "New." },
+    });
+    assert.ok(added.ok);
+    assert.ok(added.validation.warnings.some((warning) => warning.includes("could not sync")));
+    const changed = set(conflictingPorts(new Error("remote unreachable")), {
+      id: "alpha",
+      data: { description: "Changed." },
+    });
+    assert.ok(changed.ok);
+    assert.ok(changed.validation.warnings.some((warning) => warning.includes("could not sync")));
   });
 });
 
