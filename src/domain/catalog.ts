@@ -104,3 +104,9 @@ export class CatalogIndex {
     return edges;
   }
 }
+
+/** How a catalog's local branch relates to its remote branch, from local Git data. */
+export type SyncState = "in-sync" | "ahead" | "behind" | "diverged" | "unknown";
+
+/** The sync state with its commit counts; the counts are null when the state is unknown. */
+export type SyncStatus = { state: SyncState; ahead: number | null; behind: number | null };

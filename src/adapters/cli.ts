@@ -436,7 +436,7 @@ export const COMMANDS: CommandSpec[] = [
     arguments: positionalSchema([KIND_SCHEMA, ID_SCHEMA]),
     options: optionsSchema(ENTRY_OPTIONS, ["catalog", "data"]),
     output: { type: "object", fields: { ...CHANGE_FIELDS, new_tags: "the added tags, only when there are any" } },
-    errors: ["usage", "invalid-entry", "refused", "external"],
+    errors: ["usage", "invalid-entry", "refused", "external", "sync-conflict"],
     parse: parseAdd,
   },
   {
@@ -452,7 +452,7 @@ export const COMMANDS: CommandSpec[] = [
       type: "object",
       fields: { ...CHANGE_FIELDS, changed: "the changed fields", new_tags: "the added tags" },
     },
-    errors: ["usage", "entry-not-found", "invalid-entry", "refused", "external"],
+    errors: ["usage", "entry-not-found", "invalid-entry", "refused", "external", "sync-conflict"],
     parse: parseSet,
   },
   {
@@ -493,7 +493,7 @@ export const COMMANDS: CommandSpec[] = [
         warnings: "sync warnings, only when needed",
       },
     },
-    errors: ["usage", "external"],
+    errors: ["usage", "external", "sync-conflict"],
     parse: parseCatalog,
   },
   {

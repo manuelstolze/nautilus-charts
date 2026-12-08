@@ -23,6 +23,10 @@ export const ERROR_CODES = {
   refused: { category: "refused", meaning: "a rule of Charts refuses the command" },
   "invalid-entry": { category: "refused", meaning: "the entry fails validation; nothing was changed" },
   external: { category: "external", meaning: "Git or a file failed, for example a catalog write" },
+  "sync-conflict": {
+    category: "external",
+    meaning: "a catalog sync hit a conflict with the remote; the local commits are kept",
+  },
   "unsupported-runtime": { category: "external", meaning: "the running Node version is below the required one" },
 } as const satisfies Record<string, { category: ErrorCategory; meaning: string }>;
 

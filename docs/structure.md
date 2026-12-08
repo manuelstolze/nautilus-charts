@@ -222,6 +222,7 @@ Charts follows the [shared command-line contract](conventions.md#command-line-co
 | `refused` | refused | 3 | A rule of Charts refuses the command, for example catalog files have uncommitted changes. | `errors`, `warnings` |
 | `invalid-entry` | refused | 3 | `add` or `set` fails validation; the attempted write is rolled back. | `errors`, `warnings` |
 | `external` | external | 4 | Git or a file failed, for example a catalog commit or rollback. | `errors`, `warnings` for writes |
+| `sync-conflict` | external | 4 | A rebase onto the remote hit a conflict, for `add`, `set`, or `catalog sync`. Charts aborts the rebase and keeps the local commits. | `ids`, `files` |
 | `unsupported-runtime` | external | 4 | The running Node is below `engines` in `package.json`. | `required`, `running` |
 
 ### The `describe` format
