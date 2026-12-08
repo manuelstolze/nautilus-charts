@@ -59,16 +59,30 @@ function catalog(localPaths: Record<string, string> | null = { "alpha-app": "/wo
 }
 
 describe("catalog list use case", () => {
-  test("returns each registered catalog through the registry port", () => {
-    const catalogs = [
-      { name: "work", path: "/catalog/work", remote: "https://example.com/work.git" },
-      { name: "shared", path: "/catalog/shared", remote: "https://example.com/shared.git" },
-    ];
-    assert.deepEqual(catalogList({ list: () => catalogs }), catalogs);
+  const catalogs = [
+    { name: "work", path: "/catalog/work", remote: "https://example.com/work.git" },
+    { name: "shared", path: "/catalog/shared", remote: "https://example.com/shared.git" },
+  ];
+  const statuses: Record<string, SyncStatus> = {
+    "/catalog/work": { state: "ahead", ahead: 2, behind: 0 },
+    "/catalog/shared": UNKNOWN_SYNC,
+  };
+  const git = { syncStatus: (path: string) => statuses[path]! };
+
+  test("returns each registered catalog with its sync state and last successful sync", () => {
+    const synced = Date.UTC(2026, 11, 8, 10, 30, 0);
+    const listed = catalogList({ list: () => catalogs }, git, (name) => (name === "work" ? synced : null));
+    assert.deepEqual(listed, [
+      { ...catalogs[0], sync: { state: "ahead", ahead: 2, behind: 0, last_synced: "2026-12-08T10:30:00.000Z" } },
+      { ...catalogs[1], sync: { state: "unknown", ahead: null, behind: null, last_synced: null } },
+    ]);
   });
 
   test("returns an empty list when no catalog is registered", () => {
-    assert.deepEqual(catalogList({ list: () => [] }), []);
+    assert.deepEqual(
+      catalogList({ list: () => [] }, git, () => null),
+      [],
+    );
   });
 });
 

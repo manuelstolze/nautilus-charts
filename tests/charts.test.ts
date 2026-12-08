@@ -418,24 +418,31 @@ describe("named catalog setup", () => {
 
     const listed = capture(() => main(["catalog", "list", "--json"], root));
     assert.equal(listed.result, 0);
-    assert.deepEqual(JSON.parse(listed.output.join("\\n")).catalogs, [
-      {
-        name: "nautilus",
-        path: root,
-        remote: execFileSync("git", ["-C", root, "remote", "get-url", "origin"], { encoding: "utf8" }).trim(),
-        inside_charts_root: false,
-      },
-      { name: "shared", path: sharedPath, remote: sharedRemote, inside_charts_root: false },
-      { name: "work", path: workPath, remote: workRemote, inside_charts_root: false },
-    ]);
+    const listedCatalogs = JSON.parse(listed.output.join("\\n")).catalogs as Array<{ sync: unknown }>;
+    for (const catalog of listedCatalogs) {
+      assert.deepEqual(Object.keys(catalog.sync as object), ["state", "ahead", "behind", "last_synced"]);
+    }
+    assert.deepEqual(
+      listedCatalogs.map(({ sync, ...rest }) => (void sync, rest)),
+      [
+        {
+          name: "nautilus",
+          path: root,
+          remote: execFileSync("git", ["-C", root, "remote", "get-url", "origin"], { encoding: "utf8" }).trim(),
+          inside_charts_root: false,
+        },
+        { name: "shared", path: sharedPath, remote: sharedRemote, inside_charts_root: false },
+        { name: "work", path: workPath, remote: workRemote, inside_charts_root: false },
+      ],
+    );
     const listedText = capture(() => main(["catalog", "list"], root));
     assert.equal(listedText.result, 0);
     assert.deepEqual(listedText.errors, []);
     assert.deepEqual(listedText.output, [
-      "NAME\tPATH\tREMOTE",
-      `nautilus\t${root}\t${execFileSync("git", ["-C", root, "remote", "get-url", "origin"], { encoding: "utf8" }).trim()}`,
-      `shared\t${sharedPath}\t${sharedRemote}`,
-      `work\t${workPath}\t${workRemote}`,
+      "NAME\tPATH\tREMOTE\tSYNC",
+      `nautilus\t${root}\t${execFileSync("git", ["-C", root, "remote", "get-url", "origin"], { encoding: "utf8" }).trim()}\tunknown`,
+      `shared\t${sharedPath}\t${sharedRemote}\tin-sync`,
+      `work\t${workPath}\t${workRemote}\tin-sync`,
     ]);
 
     const missingCatalog = capture(() =>
@@ -512,16 +519,19 @@ describe("named catalog setup", () => {
 
     const listed = capture(() => runCharts(["catalog", "list", "--json"], chartsRoot, registryPath));
     assert.equal(listed.result, 0);
-    assert.deepEqual(JSON.parse(listed.output.join("\n")).catalogs, [
-      { name: "inner", path: insidePath, remote: insideRemote, inside_charts_root: true },
-      { name: "nautilus", path: root, remote: outsideRemote, inside_charts_root: false },
-    ]);
+    assert.deepEqual(
+      JSON.parse(listed.output.join("\n")).catalogs.map(({ sync, ...rest }: { sync: unknown }) => (void sync, rest)),
+      [
+        { name: "inner", path: insidePath, remote: insideRemote, inside_charts_root: true },
+        { name: "nautilus", path: root, remote: outsideRemote, inside_charts_root: false },
+      ],
+    );
     const listedText = capture(() => runCharts(["catalog", "list"], chartsRoot, registryPath));
     assert.equal(listedText.result, 0);
     assert.deepEqual(listedText.output, [
-      "NAME\tPATH\tREMOTE",
-      `inner\t${insidePath}\t${insideRemote}`,
-      `nautilus\t${root}\t${outsideRemote}`,
+      "NAME\tPATH\tREMOTE\tSYNC",
+      `inner\t${insidePath}\t${insideRemote}\tunknown`,
+      `nautilus\t${root}\t${outsideRemote}\tunknown`,
     ]);
     assert.deepEqual(listedText.errors, [
       "WARNING: catalog inner lies inside the Charts root; a catalog must lie outside it",

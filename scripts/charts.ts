@@ -184,9 +184,22 @@ function readSyncInterval(override?: number): number {
   return interval;
 }
 
+/** The last successful sync, or null when the state file cannot be read: a list must still work. */
+function readLastSyncedAt(state: FileCatalogSyncState, name: string): number | null {
+  try {
+    return state.lastSyncedAt(name);
+  } catch {
+    // An unreadable state file only hides the time; the sync state itself comes from Git.
+    return null;
+  }
+}
+
 function runCatalogCommand(options: Options, root: string, registry: FileCatalogRegistry): number {
   if (options.catalogAction === "list") {
-    const catalogs = catalogList(registry).map((catalog) => ({
+    const state = new FileCatalogSyncState(`${registry.path}.sync-state.json`);
+    const catalogs = catalogList(registry, new CatalogGitCli(), (catalogName) =>
+      readLastSyncedAt(state, catalogName),
+    ).map((catalog) => ({
       ...catalog,
       inside_charts_root: isInsideRoot(root, catalog.path),
     }));
