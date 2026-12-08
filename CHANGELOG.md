@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0
+
+- The version restarts at 0.1.0, after 4.3.1. The earlier numbers grew while Nautilus was private and say little about stability. Charts stays at 0.x until the public release, which 1.0.0 marks; [CONTRIBUTING.md](CONTRIBUTING.md#versions) states how versions move until then.
+- No command, option, output field, or error code changes. The entries below and their tags stay as history.
+
 ## 4.3.0
 
 - A rejected catalog push now rebases the unpushed local commits onto the remote branch and pushes again, at most 3 pushes in total, so concurrent writes to different entries reach the remote. Charts still never force-pushes.
