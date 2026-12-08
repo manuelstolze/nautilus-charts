@@ -147,7 +147,7 @@ Use Charts' templates in its `templates/` folder when adding entries. Catalogs d
 
 Charts owns its copy of the engineering skills in `.agents/skills/engineering/`; the [shared skill layout](./docs/conventions.md#skill-layout) says how a change to them follows in every other module.
 
-`newspaper-code-structure` and `testing-boundaries` hold the code conventions that every change to TypeScript code and tests follows; `testing-boundaries` leaves the boundary files to each module's `CONTRIBUTING.md`, which for Charts is [Scope and change discipline](#scope-and-change-discipline).
+[newspaper-code-structure](./.agents/skills/engineering/newspaper-code-structure/SKILL.md) and [testing-boundaries](./.agents/skills/engineering/testing-boundaries/SKILL.md) hold the code conventions that every change to TypeScript code and tests follows; `testing-boundaries` leaves the boundary files to each module's `CONTRIBUTING.md`, which for Charts is [Scope and change discipline](#scope-and-change-discipline).
 
 `grill-me` and `grill-with-docs` are shortcuts for the catalog owner: `grill-me` calls `grilling`, and `grill-with-docs` calls `grilling` with `domain-modeling`. Agents cannot invoke them.
 
