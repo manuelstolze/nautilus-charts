@@ -71,7 +71,7 @@ depends-on = [
 
 ## Use
 
-Ask an agent, for example Pi or Claude, from this repository. The `charts` skill handles the request:
+Ask an agent, for example Pi or Claude, from this repository or from [the deck](#use-the-skill-on-the-deck). The `charts` skill handles the request:
 
 - "Where is `<repository>` on this machine?" shows the entry and its checked local path.
 - "Register `<repository>` in system `<system>`" uses `charts add --catalog <name>` and checks the selected catalog.
@@ -149,6 +149,21 @@ On a new machine, add checked-out repositories to the selected catalog's machine
 # <catalog>/local/paths.toml
 nautilus-bridge = "~/code/nautilus/nautilus-bridge"
 ```
+
+## Use the skill on the deck
+
+The deck is the folder that `bridge deck init` sets up for Nautilus agent sessions. `bridge settings` shows its path, `~/nautilus` by default. After `bridge deck init`, link the `charts` skill into the deck once on each machine, for Pi (`.agents/skills`) and Claude (`.claude/skills`). Replace `<deck>` with the full path; `~` does not expand inside quotes.
+
+```bash
+ln -sfn "$(brew --prefix)/opt/nautilus-charts/libexec/.agents/skills/charts" "<deck>/.agents/skills/charts"
+ln -sfn "$(brew --prefix)/opt/nautilus-charts/libexec/.agents/skills/charts" "<deck>/.claude/skills/charts"
+```
+
+Homebrew's `opt` path always points at the installed version, so the links survive `brew upgrade`. A later `bridge deck init` leaves them alone.
+
+To develop the skill, run the same two commands with `<checkout>/.agents/skills/charts` as the first path, where `<checkout>` is the full path of your clone.
+
+Link the skill onto the deck only, not at user level in `~/.claude/skills` or `~/.agents/skills`. It edits the catalog, which implementation agents in worktrees and sessions in unrelated repositories must not do, and you use it from the deck when the Bridge hands over a system or external.
 
 ## Development setup
 
