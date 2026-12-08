@@ -1,6 +1,6 @@
 ---
 name: charts
-description: Use when finding, adding, updating, or removing Charts entries, managing named catalogs, syncing catalogs, or resolving a local code-repository path.
+description: Use when finding, adding, updating, or removing Charts entries for systems and external services, managing named catalogs, syncing catalogs, or resolving a local code-repository path. In a deck session, repository entries go through the Bridge's bridge-charts skill instead.
 ---
 
 # Charts
