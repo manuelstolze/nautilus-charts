@@ -23,6 +23,7 @@ import { renderError } from "../src/adapters/cli.ts";
 import { GitCli } from "../src/adapters/git-cli.ts";
 import { CatalogGitCli } from "../src/adapters/catalog-git.ts";
 import { FileCatalogRegistry } from "../src/adapters/catalog-registry.ts";
+import { FileCatalogSyncState } from "../src/adapters/catalog-sync-state.ts";
 import { TomlStore } from "../src/adapters/toml-store.ts";
 import { checkCatalog as validateCatalog } from "../src/commands/check.ts";
 import { showEntry } from "../src/commands/show.ts";
@@ -2252,5 +2253,50 @@ describe("typed errors", () => {
     });
     const text = capture(() => renderError(false, "odd"));
     assert.deepEqual([text.result, text.output, text.errors], [4, [], ["ERROR: odd"]]);
+  });
+});
+
+describe("check and the sync state of a catalog", () => {
+  const git = (path: string, ...args: string[]) => execFileSync("git", ["-C", path, ...args], { encoding: "utf8" });
+
+  /** Pushes the fixture catalog, then records a sync attempt so that reads do not sync first. */
+  function pushedCatalog(): string {
+    git(root, "push", "--quiet", "origin", "HEAD");
+    new FileCatalogSyncState(`${registryPath}.sync-state.json`).markAttemptedAt("nautilus", Date.now());
+    const peer = join(temporary, "peer");
+    new CatalogGitCli().clone(peer, git(root, "remote", "get-url", "origin").trim());
+    git(peer, "config", "user.name", "Charts Test");
+    git(peer, "config", "user.email", "charts@example.com");
+    return peer;
+  }
+
+  const runCheck = () =>
+    capture(() => runCharts(["check", "--catalog", "nautilus", "--json"], chartsRoot, registryPath, 3_600_000));
+
+  test("passes with a warning for a catalog that is only ahead", () => {
+    pushedCatalog();
+    write("systems/delta.toml", 'description = "Delta system."\n');
+    const result = runCheck();
+    assert.equal(result.result, 0, result.output.join("\n"));
+    assert.ok(
+      JSON.parse(result.output.join("\\n")).warnings.some((warning: string) => warning.includes("ahead of its remote")),
+    );
+  });
+
+  test("fails with exit 3 for a diverged catalog", () => {
+    const peer = pushedCatalog();
+    writeAt(peer, "systems/remote-only.toml", 'description = "Remote only."\n');
+    git(peer, "add", "-A");
+    git(peer, "commit", "--quiet", "-m", "Remote change");
+    git(peer, "push", "--quiet", "origin", "HEAD");
+    write("systems/delta.toml", 'description = "Delta system."\n');
+    git(root, "fetch", "--quiet", "origin");
+    const result = runCheck();
+    assert.equal(result.result, 3, result.output.join("\n"));
+    assert.ok(
+      JSON.parse(result.output.join("\\n")).errors.some((error: string) =>
+        error.includes("has diverged from its remote"),
+      ),
+    );
   });
 });

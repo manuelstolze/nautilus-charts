@@ -620,6 +620,49 @@ describe("add use case", () => {
   });
 });
 
+describe("check use case sync state", () => {
+  function portsWithStatus(status: SyncStatus): Ports {
+    const ports: Ports = catalog();
+    ports.catalogName = "work";
+    ports.catalogPath = "/catalog/work";
+    ports.catalogRemote = "https://example.com/work.git";
+    ports.catalogGit = {
+      initialize() {},
+      clone() {},
+      assertWriteClean() {},
+      syncRead() {},
+      syncWrite() {},
+      syncStatus: () => status,
+      commit() {},
+    };
+    return ports;
+  }
+
+  test("reports a diverged catalog as an error", () => {
+    const { finding } = check(portsWithStatus({ state: "diverged", ahead: 2, behind: 1 }));
+    assert.equal(finding.errors.length, 1);
+    assert.match(finding.errors[0]!, /catalog "work" has diverged from its remote \(2 local, 1 remote commits\)/);
+  });
+
+  test("reports an ahead catalog as a warning only", () => {
+    const base = check(catalog()).finding;
+    const { finding } = check(portsWithStatus({ state: "ahead", ahead: 3, behind: 0 }));
+    assert.deepEqual(finding.errors, base.errors);
+    assert.equal(finding.warnings.length, base.warnings.length + 1);
+    assert.match(finding.warnings.at(-1)!, /3 commit\(s\) ahead/);
+  });
+
+  test("adds nothing for in-sync, behind, and unknown catalogs", () => {
+    const base = check(catalog()).finding;
+    for (const status of [
+      { state: "in-sync", ahead: 0, behind: 0 },
+      { state: "behind", ahead: 0, behind: 2 },
+      UNKNOWN_SYNC,
+    ] satisfies SyncStatus[])
+      assert.deepEqual(check(portsWithStatus(status)).finding, base, status.state);
+  });
+});
+
 describe("sync conflicts on a catalog write", () => {
   /** Named-catalog ports whose sync fails with the given error. */
   function conflictingPorts(syncError: Error): Ports {
