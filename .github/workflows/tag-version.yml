@@ -37,6 +37,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    outputs:
+      created: ${{ steps.tag.outputs.created }}
+      tag: ${{ steps.tag.outputs.tag }}
     steps:
       - name: Check out the pushed commit with its tags
         uses: actions/checkout@v7
@@ -44,4 +47,5 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
       - name: Tag v<version> if it is missing
+        id: tag
         run: node scripts/tag-version.mjs
