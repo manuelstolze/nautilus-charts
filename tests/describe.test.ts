@@ -59,8 +59,9 @@ describe("describe", () => {
     const description = JSON.parse(run(["describe", "--json"]).stdout) as Record<string, unknown> & {
       commands: Array<Record<string, unknown>>;
     };
-    assert.deepEqual(Object.keys(description), ["module", "version", "errors", "commands"]);
+    assert.deepEqual(Object.keys(description), ["module", "version", "requires", "errors", "commands"]);
     assert.equal(description.module, "charts");
+    assert.deepEqual(description.requires, {});
     for (const command of description.commands) {
       assert.deepEqual(Object.keys(command), ["name", "usage", "summary", "arguments", "options", "output", "errors"]);
     }
