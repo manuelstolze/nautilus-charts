@@ -49,3 +49,26 @@ jobs:
       - name: Tag v<version> if it is missing
         id: tag
         run: node scripts/tag-version.mjs
+
+  notify-tap:
+    needs: tag
+    if: needs.tag.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Send release notice to Homebrew tap
+        env:
+          GH_TOKEN: ${{ secrets.NAUTILUS_TAP_TOKEN }}
+          RELEASE_TAG: ${{ needs.tag.outputs.tag }}
+        run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::NAUTILUS_TAP_TOKEN is missing; run scripts/bump in the tap manually."
+            exit 1
+          fi
+          if ! gh api --method POST repos/manuelstolze/homebrew-nautilus/dispatches \
+            -f event_type=module-released \
+            -f 'client_payload[formula]=nautilus-charts' \
+            -f "client_payload[tag]=$RELEASE_TAG"; then
+            echo "::error::Dispatch failed; run scripts/bump in the tap manually."
+            exit 1
+          fi
