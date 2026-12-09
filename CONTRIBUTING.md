@@ -71,7 +71,7 @@ Set the version in the merge request. The bump is its own commit, which changes 
 2. Run `npm install --package-lock-only` so that `package-lock.json` carries the same version.
 3. Commit with `🔧 chore(<scope>): bump version to <x.y.z>`, with the scope from [Commit messages](#commit-messages).
 
-After the merge, the [`tag-version` workflow](./.github/workflows/tag-version.yml) tags `v<version>` on `main`, only after `npm run check` passes on the pushed commit; do not tag by hand. A version that a failed check leaves untagged is tagged by the next green push to `main`, as long as `package.json` still carries it.
+After the merge, the [`tag-version` workflow](./.github/workflows/tag-version.yml) tags `v<version>` on `main`, only after `npm run check` passes on the pushed commit; do not tag by hand. A version that a failed check leaves untagged is tagged by the next green push to `main`, as long as `package.json` still carries it. Each new tag triggers the `notify-tap` job, which sends a release notice to the Homebrew tap. The job needs the `NAUTILUS_TAP_TOKEN` repository secret. If the notice fails, run `scripts/bump` in the tap as the manual fallback.
 
 ## Branches and merge requests
 

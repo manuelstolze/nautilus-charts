@@ -44,6 +44,7 @@ A case that callers decide on has its own code; every other failure has its cate
 `<module> describe --json` prints the contract in one object, read from the same command table as the argument parser and the help text:
 
 - `module` and `version`: the module's name and the version from `package.json`.
+- `requires`: an object that maps Nautilus module names to accepted npm semver ranges (npm's format for accepted version ranges). Every module includes it, with `{}` when it checks no other module. List only Nautilus modules.
 - `errors`: every error code with its `category`, `exit_code`, and `meaning`.
 - `commands`: every command with its `name`, `usage` (the help line), `summary`, `arguments` (the positional arguments as a JSON Schema array with `prefixItems`), `options` (the `--name value` options as a JSON Schema object, keyed by the name without `--`), `output` (`type`, `object` or `array`, and the `--json` output `fields` with a description each), and `errors` (the codes the command can fail with).
 
